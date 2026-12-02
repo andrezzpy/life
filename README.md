@@ -1,0 +1,158 @@
+# Life
+
+Dashboard personale a costo zero: agenda, attività, meteo, note, link rapidi e una sintesi delle email Gmail. Ogni mattina alle 07:00 (Europe/Rome) invia un riepilogo su Telegram e via email.
+
+App autonoma estratta dal monorepo FreeLLMAPI: database, segreti e deploy sono indipendenti dal gateway LLM.
+
+## Cosa include
+
+- **Agenda** con timeline di oggi, attività scadute, prossime e senza data.
+- **Attività** con titolo, note, scadenza, priorità, progetto/tag e promemoria.
+- **Gmail in sola lettura** via IMAP: solo metadati e flag (mittente, oggetto, data, etichette, letto, importante/preferito). Nessun corpo, allegato o modifica.
+- **Riepilogo mattutino** alle 07:00 su Telegram + copia email. Se l’host è spento, viene recuperato al riavvio successivo.
+- **Meteo** con Open-Meteo e geolocalizzazione del browser.
+- **Note rapide** e **link rapidi**.
+- Tema chiaro/scuro/sistema, layout responsive, WCAG 2.2 AA.
+
+## Requisiti
+
+- Node.js `>=20.18 <25`
+- npm `>=10`
+- Un host sempre acceso (PC, mini PC o Raspberry Pi)
+- Tailscale per l’accesso remoto gratuito (opzionale ma consigliato)
+
+## Avvio rapido
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Apri `http://localhost:5174`. Al primo accesso crea l’unico account: email e password (minimo 8 caratteri).
+
+Il server API ascolta su `http://127.0.0.1:3200`; Vite inoltra `/api` durante lo sviluppo.
+
+## Gmail
+
+Life usa una **password applicativa Google**, non la password dell’account.
+
+1. Attiva la verifica in due passaggi sull’account Google.
+2. Vai su **Sicurezza → Password applicative** e creane una.
+3. In Gmail abilita IMAP: **Impostazioni → Inoltro e POP/IMAP → Abilita IMAP**.
+4. In Life apri **Impostazioni → Gmail**, inserisci indirizzo, password applicativa a 16 caratteri e l’eventuale indirizzo di archivio per il riepilogo.
+
+La stessa password viene usata via SMTP per inviare la copia del riepilogo. Life non invia altre email e non modifica la casella.
+
+## Telegram
+
+1. Apri [@BotFather](https://t.me/BotFather) e crea un bot con `/newbot`.
+2. Copia il token.
+3. Avvia una chat con il bot e invia un messaggio.
+4. Recupera il chat ID da `https://api.telegram.org/bot<TOKEN>/getUpdates` (campo `chat.id`).
+5. In Life apri **Impostazioni → Telegram**, salva token e chat ID, poi usa **Invia prova**.
+
+## Configurazione
+
+Le variabili sono lette da `.env` e dall’ambiente. Vedi `.env.example`.
+
+| Variabile | Default | Note |
+| --- | --- | --- |
+| `LIFE_HOST` | `127.0.0.1` | Tienilo in locale; l’accesso remoto passa da Tailscale. |
+| `LIFE_PORT` | `3200` | Porta del server. |
+| `LIFE_DB_PATH` | `data/life.db` | SQLite. |
+| `LIFE_ENCRYPTION_KEY` | generata | 64 caratteri esadecimali. Se assente viene creato `data/.life-encryption-key` con permessi `0600`. |
+| `LIFE_SESSION_DAYS` | `30` | Durata sessione. |
+| `LIFE_SECURE_COOKIES` | auto | Forza cookie `Secure`. Utile dietro HTTPS. |
+| `LIFE_SUMMARY_HOUR` | `7` | Ora del riepilogo, Europe/Rome. |
+| `LIFE_SUMMARY_MINUTE` | `0` | Minuti del riepilogo. |
+| `LIFE_SCHEDULER` | `1` | `0` disattiva scheduler e riepilogo automatico. |
+| `LIFE_ORIGINS` | — | Origini extra per CORS, separate da virgola. |
+| `LIFE_TRUST_PROXY` | `0` | `1` dietro Tailscale Serve / reverse proxy. |
+| `LIFE_CLIENT_DIST` | `client/dist` | Client compilato servito dal server. |
+
+Genera una chiave manualmente:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+## Produzione
+
+```bash
+npm run build
+NODE_ENV=production npm run start
+```
+
+Il server serve il client compilato da `client/dist`. Apri `http://127.0.0.1:3200` oppure esponi la porta nella tailnet:
+
+```bash
+tailscale serve --bg 3200
+tailscale serve status
+```
+
+Imposta `LIFE_TRUST_PROXY=1` e, se usi HTTPS, `LIFE_SECURE_COOKIES=1`.
+
+### systemd (esempio)
+
+```ini
+[Unit]
+Description=Life dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/tuo-utente/life
+Environment=NODE_ENV=production
+Environment=LIFE_TRUST_PROXY=1
+Environment=LIFE_SECURE_COOKIES=1
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable --now life
+sudo systemctl status life
+```
+
+## Backup
+
+Servono **database e chiave**:
+
+```bash
+# con il servizio fermo, oppure usando sqlite3 .backup
+cp data/life.db /percorso/backup/life-$(date +%F).db
+cp data/.life-encryption-key /percorso/backup/
+```
+
+Tieni la chiave separata dal database. Se la perdi, i segreti (password Gmail, token Telegram) non sono più decifrabili: dovrai reinserirli.
+
+## Privacy e conservazione
+
+- Metadati email: 7 giorni.
+- Posizione meteo: 7 giorni.
+- Log applicativi: 14 giorni, senza segreti.
+- Corpi email, allegati e cronologia completa: mai salvati.
+- Attività e note: fino a eliminazione.
+- Segreti: cifrati con AES-256-GCM nel database locale.
+- Nessun servizio cloud oltre a Gmail/Telegram/Open-Meteo, tutti gratuiti.
+
+## Test e verifica
+
+```bash
+npm test
+npm run typecheck
+npm run build
+```
+
+## Limiti attuali
+
+- Nessun provider calendario collegato: la timeline mostra le attività, non eventi esterni.
+- Gmail è in sola lettura e non espone il contenuto delle email.
+- Un solo utente per installazione.
+- Il riepilogo automatico richiede che l’host sia acceso o che venga riavviato dopo le 07:00.

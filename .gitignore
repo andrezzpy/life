@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.env
+.env.local
+.life-encryption-key
+*.db
+*.db-wal
+*.db-shm
+*.tsbuildinfo

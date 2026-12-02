@@ -1,0 +1,24 @@
+{
+  "name": "life",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dashboard personale a costo zero: agenda, attività, meteo, note, link rapidi e riepilogo quotidiano.",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names server,client \"npm run dev -w @life/server\" \"npm run dev -w @life/client\"",
+    "build": "npm run build -w @life/server && npm run build -w @life/client",
+    "start": "npm run start -w @life/server",
+    "test": "npm run test -w @life/server",
+    "typecheck": "npm run typecheck -w @life/server && npm run typecheck -w @life/client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.18.0 <25.0.0",
+    "npm": ">=10.0.0"
+  }
+}

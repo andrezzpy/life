@@ -48,7 +48,12 @@ export interface EmailSyncState {
 export function getSecret(db: Db, key: string): string | null {
   const value = getSetting(db, key);
   if (!value) return null;
-  return isEncrypted(value) ? decryptSecret(value) : value;
+  if (!isEncrypted(value)) return value;
+  try {
+    return decryptSecret(value);
+  } catch {
+    return null;
+  }
 }
 
 export function setSecret(db: Db, key: string, value: string): void {

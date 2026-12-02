@@ -1,6 +1,7 @@
-import type { Db } from './db.js';
+import { deleteSetting, type Db } from './db.js';
 import type { LifeConfig } from './config.js';
-import { getTelegramConfig } from './settings.js';
+import { getLocation, getTelegramConfig, SETTING_KEYS } from './settings.js';
+import { isLocationFresh } from './services/weather.js';
 import { escapeTelegramHtml, sendTelegramMessage } from './services/telegram.js';
 import {
   getDueReminders,
@@ -27,11 +28,25 @@ function reminderText(task: Task, kind: 'pre' | 'due'): string {
   return `<b>Promemoria</b>\n${title}${due ? `\nScadenza: ${escapeTelegramHtml(due)}` : ''}`;
 }
 
+function cleanupExpiredData(db: Db): void {
+  db.prepare(
+    "DELETE FROM summary_log WHERE sent_at < datetime('now', '-14 days')",
+  ).run();
+  db.prepare(
+    "DELETE FROM email_cache WHERE fetched_at < datetime('now', '-7 days')",
+  ).run();
+  const location = getLocation(db);
+  if (location && !isLocationFresh(location)) {
+    deleteSetting(db, SETTING_KEYS.location);
+  }
+}
+
 async function tick(db: Db, config: LifeConfig): Promise<void> {
   if (running) return;
   running = true;
   const now = new Date();
   try {
+    cleanupExpiredData(db);
     const telegram = getTelegramConfig(db);
     if (telegram) {
       for (const reminder of getDueReminders(db, now)) {

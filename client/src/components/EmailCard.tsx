@@ -91,7 +91,9 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
             ) : (
               snapshot.messages.slice(0, 5).map(message => (
                 <div key={message.id} className="email-row">
-                  {!message.seen ? <span className="email-dot" aria-label="Non letta" /> : <span className="mt-[9px] h-[7px] w-[7px] shrink-0" />}
+                  {!message.seen
+                    ? <span className="email-dot" role="img" aria-label="Non letta" />
+                    : <span className="mt-[9px] h-[7px] w-[7px] shrink-0" aria-hidden="true" />}
                   <div className="min-w-0 flex-1">
                     <p className="email-subject">{message.subject}</p>
                     <p className="email-meta">

@@ -1,5 +1,9 @@
 # Life
 
+[![CI](https://github.com/andrezzpy/life/actions/workflows/ci.yml/badge.svg)](https://github.com/andrezzpy/life/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/andrezzpy/life)](https://github.com/andrezzpy/life/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Dashboard personale a costo zero: agenda, attività, meteo, note, link rapidi e una sintesi delle email Gmail. Ogni mattina alle 07:00 (Europe/Rome) invia un riepilogo su Telegram e via email.
 
 ## Cosa include
@@ -101,6 +105,10 @@ tailscale serve status
 
 Imposta `LIFE_TRUST_PROXY=1` e, se usi HTTPS, `LIFE_SECURE_COOKIES=1`.
 
+### Hosting sempre acceso
+
+Per il riepilogo delle 07:00 serve un host sempre acceso. La guida per Oracle Cloud Always Free, con systemd, Tailscale e backup automatico, è in [deploy/oracle/README.md](deploy/oracle/README.md).
+
 ### systemd (esempio)
 
 ```ini
@@ -155,6 +163,7 @@ Tieni la chiave separata dal database. Se la perdi, i segreti non sono più deci
 npm run typecheck
 npm test
 npm run build
+npm audit --omit=dev --audit-level=high
 ```
 
 ## Versioning
@@ -167,3 +176,15 @@ Le release usano tag SemVer e GitHub Releases.
 - Un solo utente per installazione.
 - Calendario e Gmail in sola lettura.
 - Il riepilogo automatico richiede un host sempre acceso o il riavvio dopo le 07:00.
+
+## Contributi
+
+Issue e pull request sono benvenute. Leggi [CONTRIBUTING.md](CONTRIBUTING.md) prima di aprire una modifica.
+
+## Sicurezza
+
+Non aprire issue pubbliche per vulnerabilità: segui [SECURITY.md](SECURITY.md).
+
+## Licenza
+
+Distribuito con licenza MIT. Vedi [LICENSE](LICENSE).

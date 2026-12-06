@@ -3,9 +3,27 @@
 Tutte le modifiche rilevanti di Life sono documentate in questo file.
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versioning è [SemVer](https://semver.org/lang/it/).
 
+## [0.1.0] - 2026-12-06
+
+Prima versione pubblica. Nessuna modifica funzionale rispetto alla beta 1.
+
+### Aggiunto
+
+- Licenza MIT.
+- `SECURITY.md` e `CONTRIBUTING.md`.
+- Guida per l'hosting sempre acceso su Oracle Cloud Always Free.
+- Dependabot per dipendenze npm e GitHub Actions.
+- Badge CI e link a release, sicurezza, hosting e licenza nel README.
+
+### Modificato
+
+- Metadati del pacchetto pubblico: repository, homepage, bug tracker e licenza.
+- Documentazione ripulita da note personali.
+- Le release stabili non vengono più marcate come pre-release.
+
 ## [0.1.0-beta.1] - 2026-12-06
 
-Prima beta privata.
+Prima beta.
 
 ### Aggiunto
 
@@ -34,4 +52,3 @@ Prima beta privata.
 - Un solo utente per installazione.
 - Calendario e Gmail in sola lettura.
 - Il riepilogo automatico richiede un host sempre acceso.
-- Il calendario principale configurato non contiene eventi futuri, quindi la card può risultare vuota.

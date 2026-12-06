@@ -1,8 +1,8 @@
 {
   "name": "life",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0",
   "private": true,
-  "description": "Dashboard personale a costo zero: agenda, attività, meteo, note, link rapidi e riepilogo quotidiano.",
+  "description": "Dashboard personale self-hosted: agenda, attività, meteo, note, link rapidi e riepilogo quotidiano.",
   "workspaces": [
     "server",
     "client"
@@ -20,5 +20,15 @@
   "engines": {
     "node": ">=22.0.0 <25.0.0",
     "npm": ">=10.0.0"
+  },
+  "license": "MIT",
+  "author": "andrezzpy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrezzpy/life.git"
+  },
+  "homepage": "https://github.com/andrezzpy/life#readme",
+  "bugs": {
+    "url": "https://github.com/andrezzpy/life/issues"
   }
 }

@@ -64,16 +64,16 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
         <>
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-[var(--accent-soft)] px-2.5 py-2">
-              <p className="m-0 text-[19px] font-semibold leading-none text-[var(--accent)]">{counts.inboxUnseen}</p>
-              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">non lette</p>
+              <p className="m-0 text-[19px] font-semibold leading-none text-[var(--accent)]">{counts.schoolUnseen}</p>
+              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">scuola</p>
             </div>
             <div className="rounded-xl bg-[var(--danger-soft)] px-2.5 py-2">
               <p className="m-0 text-[19px] font-semibold leading-none text-[var(--danger)]">{counts.importantUnseen}</p>
               <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">importanti</p>
             </div>
             <div className="rounded-xl bg-[rgba(120,120,128,0.1)] px-2.5 py-2">
-              <p className="m-0 text-[19px] font-semibold leading-none text-[var(--text-soft)]">{counts.inboxTotal}</p>
-              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">in inbox</p>
+              <p className="m-0 text-[19px] font-semibold leading-none text-[var(--text-soft)]">{counts.focusUnseen}</p>
+              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">da gestire</p>
             </div>
           </div>
 
@@ -86,7 +86,7 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
           <div className="mt-2">
             {snapshot.messages.length === 0 ? (
               <p className="m-0 py-3 text-[12.5px] text-[var(--muted)]">
-                Nessuna email in cache. Tocca sincronizza per caricare i metadati.
+                Nessuna comunicazione da gestire, signore. Tocca sincronizza per aggiornare.
               </p>
             ) : (
               snapshot.messages.slice(0, 5).map(message => (
@@ -98,7 +98,7 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
                     <p className="email-subject">{message.subject}</p>
                     <p className="email-meta">
                       {senderLabel(message)} · {formatRelative(message.sentAt)}
-                      {message.important ? ' · importante' : ''}
+                      {message.school ? ' · scuola' : message.important ? ' · importante' : ''}
                     </p>
                   </div>
                 </div>

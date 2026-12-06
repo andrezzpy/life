@@ -1,5 +1,6 @@
 import type {
   AuthStatus,
+  CalendarSnapshot,
   DashboardData,
   EmailSnapshot,
   Note,
@@ -114,6 +115,9 @@ export const api = {
     saveTelegram: (input: { botToken?: string; chatId: string }) =>
       request<{ ok: true }>('/api/settings/telegram', { method: 'PUT', body: JSON.stringify(input) }),
     clearTelegram: () => request<void>('/api/settings/telegram', { method: 'DELETE' }),
+    saveCalendar: (icsUrl: string) =>
+      request<{ ok: true }>('/api/settings/calendar', { method: 'PUT', body: JSON.stringify({ icsUrl }) }),
+    clearCalendar: () => request<void>('/api/settings/calendar', { method: 'DELETE' }),
     setReminderLead: (leadMinutes: number) =>
       request<{ ok: true; leadMinutes: number }>('/api/settings/reminder', {
         method: 'PUT',
@@ -130,6 +134,10 @@ export const api = {
   email: {
     get: () => request<EmailSnapshot>('/api/email'),
     sync: () => request<EmailSnapshot>('/api/email/sync', { method: 'POST' }),
+  },
+  calendar: {
+    get: () => request<CalendarSnapshot>('/api/calendar'),
+    sync: () => request<CalendarSnapshot>('/api/calendar/sync', { method: 'POST' }),
   },
   weather: {
     get: () => request<{ configured: boolean; stale: boolean; weather: WeatherSnapshot | null }>('/api/weather'),

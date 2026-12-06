@@ -9,7 +9,13 @@ import {
 } from '../settings.js';
 
 const CACHE_DAYS = 7;
-const FETCH_LIMIT = 40;
+const FOCUS_FETCH_LIMIT = 60;
+const SCHOOL_FILTER =
+  '(from:classroom OR from:edu.it OR from:scuola OR from:spaggiari.eu ' +
+  'OR from:hubscuola.it OR subject:classroom OR subject:scuola OR subject:compito)';
+const SCHOOL_QUERY = `in:inbox ${SCHOOL_FILTER}`;
+const IMPORTANT_QUERY = 'in:inbox is:important';
+const FOCUS_QUERY = `in:inbox (${SCHOOL_FILTER} OR is:important)`;
 
 export interface EmailMessage {
   id: string;
@@ -22,6 +28,8 @@ export interface EmailMessage {
   seen: boolean;
   flagged: boolean;
   important: boolean;
+  school: boolean;
+  focus: boolean;
   labels: string[];
 }
 
@@ -71,6 +79,25 @@ function isStarredLabel(label: string): boolean {
   return /^starred$/i.test(label) || /^\\?starred$/i.test(label);
 }
 
+function isSchoolMessage(input: {
+  fromName: string | null;
+  fromEmail: string | null;
+  subject: string | null;
+}): boolean {
+  return /classroom|scuola|spaggiari|hubscuola|\.edu\.it|compito/i.test(
+    `${input.fromName ?? ''} ${input.fromEmail ?? ''} ${input.subject ?? ''}`,
+  );
+}
+
+async function searchUids(client: ImapFlow, query: string): Promise<number[]> {
+  try {
+    const result = await client.search({ gmraw: query }, { uid: true });
+    return Array.isArray(result) ? result : [];
+  } catch {
+    return [];
+  }
+}
+
 async function doSync(db: Db): Promise<EmailSnapshot> {
   const config = getGmailConfig(db);
   if (!config) {
@@ -98,7 +125,6 @@ async function doSync(db: Db): Promise<EmailSnapshot> {
   try {
     await client.connect();
     const mailbox = await client.mailboxOpen('INBOX');
-    const start = Math.max(1, mailbox.exists - FETCH_LIMIT + 1);
     const messages: Array<{
       uid: number;
       messageId: string | null;
@@ -109,36 +135,50 @@ async function doSync(db: Db): Promise<EmailSnapshot> {
       seen: boolean;
       flagged: boolean;
       important: boolean;
+      school: boolean;
+      focus: boolean;
       labels: string[];
     }> = [];
 
-    if (mailbox.exists > 0) {
-      for await (const message of client.fetch(`${start}:*`, {
+    const focusUids = await searchUids(client, FOCUS_QUERY);
+    const fetchUids = [...focusUids].sort((a, b) => a - b).slice(-FOCUS_FETCH_LIMIT);
+    if (fetchUids.length > 0) {
+      for await (const message of client.fetch(fetchUids, {
         uid: true,
         flags: true,
         envelope: true,
         internalDate: true,
         labels: true,
-      })) {
+      }, { uid: true })) {
         const labels = Array.from(message.labels ?? []).map(normalizeLabel);
         const flags = message.flags ?? new Set<string>();
         const from = message.envelope?.from?.[0];
+        const fromName = from?.name ?? null;
+        const fromEmail = from?.address ?? null;
+        const subject = message.envelope?.subject?.trim() || '(senza oggetto)';
         const important = labels.some(isImportantLabel);
+        const school = isSchoolMessage({ fromName, fromEmail, subject });
         const flagged = flags.has('\\Flagged') || labels.some(isStarredLabel);
         messages.push({
           uid: message.uid,
           messageId: message.envelope?.messageId ?? null,
-          fromName: from?.name ?? null,
-          fromEmail: from?.address ?? null,
-          subject: message.envelope?.subject?.trim() || '(senza oggetto)',
+          fromName,
+          fromEmail,
+          subject,
           sentAt: asIso(message.envelope?.date ?? message.internalDate),
           seen: flags.has('\\Seen'),
           flagged,
           important,
+          school,
+          focus: school || important,
           labels: Array.from(new Set([...labels, ...(flagged ? ['Starred'] : [])])),
         });
       }
     }
+
+    const schoolUnreadUids = await searchUids(client, `${SCHOOL_QUERY} is:unread`);
+    const importantUnreadUids = await searchUids(client, `${IMPORTANT_QUERY} is:unread`);
+    const focusUnreadUids = await searchUids(client, `${FOCUS_QUERY} is:unread`);
 
     try {
       await client.mailboxClose();
@@ -148,8 +188,10 @@ async function doSync(db: Db): Promise<EmailSnapshot> {
 
     let inboxUnseen = 0;
     let inboxTotal = mailbox.exists;
-    let importantUnseen = 0;
     let starredUnseen = 0;
+    const importantUnseen = importantUnreadUids.length;
+    const schoolUnseen = schoolUnreadUids.length;
+    const focusUnseen = focusUnreadUids.length;
 
     try {
       const inboxStatus = await client.status('INBOX', { unseen: true, messages: true });
@@ -157,13 +199,6 @@ async function doSync(db: Db): Promise<EmailSnapshot> {
       inboxTotal = inboxStatus.messages ?? mailbox.exists;
     } catch {
       inboxUnseen = messages.filter(message => !message.seen).length;
-    }
-
-    try {
-      const importantStatus = await client.status('[Gmail]/Important', { unseen: true });
-      importantUnseen = importantStatus.unseen ?? 0;
-    } catch {
-      importantUnseen = messages.filter(message => message.important && !message.seen).length;
     }
 
     try {
@@ -212,7 +247,14 @@ async function doSync(db: Db): Promise<EmailSnapshot> {
     const nextState: EmailSyncState = {
       lastSyncAt: new Date().toISOString(),
       lastError: null,
-      counts: { inboxUnseen, inboxTotal, importantUnseen, starredUnseen },
+      counts: {
+        inboxUnseen,
+        inboxTotal,
+        importantUnseen,
+        starredUnseen,
+        schoolUnseen,
+        focusUnseen,
+      },
     };
     setEmailSyncState(db, nextState);
 
@@ -269,17 +311,27 @@ export function getCachedMessages(db: Db = getDb()): EmailMessage[] {
     } catch {
       // Corrupt cache rows are ignored rather than breaking the dashboard.
     }
+    const subject = row.subject || '(senza oggetto)';
+    const important = labels.some(isImportantLabel);
+    const school = isSchoolMessage({
+      fromName: row.from_name,
+      fromEmail: row.from_email,
+      subject,
+    });
+    if (!important && !school) continue;
     messages.push({
       id: key,
       uid: row.uid,
       messageId: row.message_id,
       fromName: row.from_name,
       fromEmail: row.from_email,
-      subject: row.subject || '(senza oggetto)',
+      subject,
       sentAt: row.sent_at,
       seen: Boolean(flags.seen),
       flagged: Boolean(flags.flagged),
-      important: labels.some(isImportantLabel),
+      important,
+      school,
+      focus: true,
       labels,
     });
     if (messages.length >= 30) break;

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   Bell,
+  CalendarDays,
   KeyRound,
   Loader2,
   Mail,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { PublicSettings } from '../types';
+import { formatRelative } from '../lib/format';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -35,6 +37,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
   const [gmailArchive, setGmailArchive] = useState('');
   const [telegramToken, setTelegramToken] = useState('');
   const [telegramChat, setTelegramChat] = useState('');
+  const [calendarUrl, setCalendarUrl] = useState('');
   const [lead, setLead] = useState('1440');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -48,6 +51,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
       setGmailEmail(next.gmail.email ?? '');
       setGmailArchive(next.gmail.archiveTo ?? '');
       setTelegramChat(next.telegram.chatId ?? '');
+      setCalendarUrl('');
       setLead(String(next.reminderLeadMinutes));
       setError(null);
     } catch (caught) {
@@ -117,6 +121,36 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
       });
       setTelegramToken('');
     }, 'Telegram salvato');
+  }
+
+  async function saveCalendar(event: FormEvent) {
+    event.preventDefault();
+    if (!calendarUrl.trim()) {
+      setError('Incolla l’indirizzo ICS segreto di Google Calendar');
+      return;
+    }
+    await run('calendar', async () => {
+      await api.settings.saveCalendar(calendarUrl.trim());
+      setCalendarUrl('');
+    }, 'Calendario salvato');
+  }
+
+  async function syncCalendarNow() {
+    setSaving('calendar-sync');
+    setError(null);
+    try {
+      const snapshot = await api.calendar.sync();
+      notify(`Calendario aggiornato: ${snapshot.events.length} impegni`, 'success');
+      await load(false);
+      await onChanged();
+    } catch (caught) {
+      const message = errorMessage(caught, 'Calendario non aggiornato');
+      setError(message);
+      notify(message, 'error');
+      await load(false);
+    } finally {
+      setSaving(null);
+    }
   }
 
   async function saveReminder(event: FormEvent) {
@@ -353,6 +387,75 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
             </form>
           </section>
 
+          <section className="border-t border-[var(--line)] pt-5" aria-labelledby="settings-calendar">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <CalendarDays size={17} className="text-[var(--muted)]" aria-hidden="true" />
+                <h3 id="settings-calendar" className="m-0 text-[14px] font-semibold">Google Calendar</h3>
+              </div>
+              <span className={`pill ${settings.calendar.configured ? 'pill-success' : 'pill-neutral'}`}>
+                {settings.calendar.configured ? 'Collegato' : 'Non collegato'}
+              </span>
+            </div>
+            <p className="mb-3 text-[11.5px] leading-relaxed text-[var(--muted)]">
+              In Google Calendar apri Impostazioni → Integrazione calendario e copia l’indirizzo segreto
+              nel formato iCal. Life lo legge in sola lettura, include gli eventi ricorrenti e conserva
+              l’indirizzo cifrato.
+            </p>
+            {settings.calendar.lastSyncAt || settings.calendar.lastError ? (
+              <p className="mb-3 mt-0 text-[11.5px] text-[var(--muted)]">
+                {settings.calendar.lastError
+                  ? `⚠️ ${settings.calendar.lastError}`
+                  : `Ultimo aggiornamento ${formatRelative(settings.calendar.lastSyncAt)} · ${settings.calendar.eventCount} impegni`}
+              </p>
+            ) : null}
+            <form onSubmit={saveCalendar} className="grid gap-2.5">
+              <label className="field">
+                <span className="label">Indirizzo ICS segreto</span>
+                <input
+                  className="input"
+                  type="password"
+                  value={calendarUrl}
+                  onChange={event => setCalendarUrl(event.target.value)}
+                  placeholder={settings.calendar.configured
+                    ? 'Incolla un nuovo indirizzo per sostituirlo'
+                    : 'https://calendar.google.com/calendar/ical/…/basic.ics'}
+                  autoComplete="new-password"
+                />
+                <span className="field-hint">L’indirizzo non viene mai mostrato dopo il salvataggio.</span>
+              </label>
+              <div className="mt-1 flex flex-wrap gap-2">
+                <button type="submit" className="btn btn-primary" disabled={saving === 'calendar' || !calendarUrl.trim()}>
+                  {saving === 'calendar' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : null}
+                  Salva calendario
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={!settings.calendar.configured || saving === 'calendar-sync'}
+                  onClick={() => void syncCalendarNow()}
+                >
+                  {saving === 'calendar-sync' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : null}
+                  Sincronizza ora
+                </button>
+                {settings.calendar.configured ? (
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    disabled={saving === 'clear-calendar'}
+                    onClick={() => {
+                      if (!window.confirm('Scollegare il calendario?')) return;
+                      void run('clear-calendar', async () => { await api.settings.clearCalendar(); }, 'Calendario scollegato');
+                    }}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    Scollega
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          </section>
+
           <section className="border-t border-[var(--line)] pt-5" aria-labelledby="settings-reminders">
             <div className="mb-3 flex items-center gap-2">
               <Bell size={17} className="text-[var(--muted)]" aria-hidden="true" />
@@ -478,10 +581,13 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
             </form>
           </section>
 
-          <p className="border-t border-[var(--line)] pt-4 text-[10.5px] leading-relaxed text-[var(--muted)]">
-            Conservazione: metadati email 7 giorni, log 14 giorni, posizione 7 giorni. Attività e note restano
-            finché non le elimini. I segreti sono cifrati con AES-256-GCM.
-          </p>
+          <div className="border-t border-[var(--line)] pt-4">
+            <p className="m-0 text-[10.5px] leading-relaxed text-[var(--muted)]">
+              Conservazione: metadati email 7 giorni, log 14 giorni, posizione 7 giorni. Attività e note restano
+              finché non le elimini. I segreti sono cifrati con AES-256-GCM.
+            </p>
+            <p className="m-0 mt-2 text-[10.5px] font-medium text-[var(--muted)]">Life v{settings.version}</p>
+          </div>
         </div>
       )}
     </Modal>

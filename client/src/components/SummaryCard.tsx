@@ -131,7 +131,7 @@ export function SummaryCard({ status, onRefresh }: SummaryCardProps) {
       ) : null}
 
       {preview !== null ? (
-        <Modal title="Anteprima riepilogo" description="Il testo che verrà inviato su Telegram." onClose={() => setPreview(null)} wide>
+        <Modal title="Anteprima riepilogo" description="Il testo che verrà inviato su Telegram e via email." onClose={() => setPreview(null)} wide>
           <pre className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl bg-[var(--bg)] p-4 font-sans text-[12.5px] leading-relaxed">
             {preview}
           </pre>

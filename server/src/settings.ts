@@ -11,6 +11,8 @@ export const SETTING_KEYS = {
   reminderLeadMinutes: 'reminder_lead_minutes',
   location: 'weather_location',
   emailSync: 'email_sync_state',
+  calendarIcsUrl: 'calendar_ics_url',
+  calendarSync: 'calendar_sync_state',
   lastSummaryDate: 'last_summary_date',
   summaryLastAttempt: 'summary_last_attempt',
   summaryResult: 'summary_last_result',
@@ -42,7 +44,15 @@ export interface EmailSyncState {
     inboxTotal: number;
     importantUnseen: number;
     starredUnseen: number;
+    schoolUnseen: number;
+    focusUnseen: number;
   };
+}
+
+export interface CalendarSyncState {
+  lastSyncAt: string | null;
+  lastError: string | null;
+  eventCount: number;
 }
 
 export function getSecret(db: Db, key: string): string | null {
@@ -150,7 +160,14 @@ export function getEmailSyncState(db: Db): EmailSyncState {
   const fallback: EmailSyncState = {
     lastSyncAt: null,
     lastError: null,
-    counts: { inboxUnseen: 0, inboxTotal: 0, importantUnseen: 0, starredUnseen: 0 },
+    counts: {
+      inboxUnseen: 0,
+      inboxTotal: 0,
+      importantUnseen: 0,
+      starredUnseen: 0,
+      schoolUnseen: 0,
+      focusUnseen: 0,
+    },
   };
   if (!raw) return fallback;
   try {
@@ -163,6 +180,8 @@ export function getEmailSyncState(db: Db): EmailSyncState {
         inboxTotal: parsed.counts?.inboxTotal ?? 0,
         importantUnseen: parsed.counts?.importantUnseen ?? 0,
         starredUnseen: parsed.counts?.starredUnseen ?? 0,
+        schoolUnseen: parsed.counts?.schoolUnseen ?? 0,
+        focusUnseen: parsed.counts?.focusUnseen ?? 0,
       },
     };
   } catch {
@@ -172,6 +191,44 @@ export function getEmailSyncState(db: Db): EmailSyncState {
 
 export function setEmailSyncState(db: Db, state: EmailSyncState): void {
   setSetting(db, SETTING_KEYS.emailSync, JSON.stringify(state));
+}
+
+export function getCalendarIcsUrl(db: Db): string | null {
+  return getSecret(db, SETTING_KEYS.calendarIcsUrl);
+}
+
+export function saveCalendarConfig(db: Db, icsUrl: string): void {
+  setSecret(db, SETTING_KEYS.calendarIcsUrl, icsUrl.trim());
+  deleteSetting(db, SETTING_KEYS.calendarSync);
+}
+
+export function clearCalendarConfig(db: Db): void {
+  deleteSetting(db, SETTING_KEYS.calendarIcsUrl);
+  deleteSetting(db, SETTING_KEYS.calendarSync);
+}
+
+export function getCalendarSyncState(db: Db): CalendarSyncState {
+  const raw = getSetting(db, SETTING_KEYS.calendarSync);
+  const fallback: CalendarSyncState = {
+    lastSyncAt: null,
+    lastError: null,
+    eventCount: 0,
+  };
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw) as Partial<CalendarSyncState>;
+    return {
+      lastSyncAt: parsed.lastSyncAt ?? null,
+      lastError: parsed.lastError ?? null,
+      eventCount: parsed.eventCount ?? 0,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function setCalendarSyncState(db: Db, state: CalendarSyncState): void {
+  setSetting(db, SETTING_KEYS.calendarSync, JSON.stringify(state));
 }
 
 export function getLastSummaryDate(db: Db): string | null {

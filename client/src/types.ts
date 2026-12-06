@@ -44,6 +44,8 @@ export interface EmailMessage {
   seen: boolean;
   flagged: boolean;
   important: boolean;
+  school: boolean;
+  focus: boolean;
   labels: string[];
 }
 
@@ -52,6 +54,8 @@ export interface EmailCounts {
   inboxTotal: number;
   importantUnseen: number;
   starredUnseen: number;
+  schoolUnseen: number;
+  focusUnseen: number;
 }
 
 export interface EmailSnapshot {
@@ -62,6 +66,29 @@ export interface EmailSnapshot {
     counts: EmailCounts;
   };
   messages: EmailMessage[];
+}
+
+export interface CalendarEvent {
+  id: string;
+  uid: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  recurring: boolean;
+  location: string | null;
+  calendarName: string | null;
+  url: string | null;
+}
+
+export interface CalendarSnapshot {
+  configured: boolean;
+  status: {
+    lastSyncAt: string | null;
+    lastError: string | null;
+    eventCount: number;
+  };
+  events: CalendarEvent[];
 }
 
 export interface WeatherSnapshot {
@@ -94,6 +121,7 @@ export interface DashboardData {
   notes: Note[];
   links: QuickLink[];
   email: EmailSnapshot;
+  calendar: CalendarSnapshot;
   weather: {
     configured: boolean;
     stale: boolean;
@@ -104,6 +132,7 @@ export interface DashboardData {
 }
 
 export interface PublicSettings {
+  version: string;
   gmail: {
     configured: boolean;
     email: string | null;
@@ -112,6 +141,12 @@ export interface PublicSettings {
   telegram: {
     configured: boolean;
     chatId: string | null;
+  };
+  calendar: {
+    configured: boolean;
+    lastSyncAt: string | null;
+    lastError: string | null;
+    eventCount: number;
   };
   reminderLeadMinutes: number;
   summaryEnabled: boolean;

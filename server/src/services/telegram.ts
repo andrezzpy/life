@@ -48,6 +48,6 @@ export async function sendTelegramMessage(
 export async function testTelegram(config: TelegramConfig): Promise<SendResult> {
   return sendTelegramMessage(
     config,
-    '<b>Life</b>\nConnessione Telegram riuscita. Il riepilogo arriverà qui ogni mattina.',
+    '<b>📡 Life</b>\nSignore, il canale Telegram è operativo. Il rapporto mattutino arriverà qui.',
   );
 }

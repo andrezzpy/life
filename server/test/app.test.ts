@@ -67,6 +67,12 @@ async function setup() {
 }
 
 describe('life app', () => {
+  it('exposes the running version', async () => {
+    const health = await json<{ status: string; version: string }>(await request('/api/health'));
+    expect(health.status).toBe('ok');
+    expect(health.version).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
   it('creates the only account and requires authentication', async () => {
     const status = await request('/api/auth/status');
     expect(await json(status)).toMatchObject({ configured: false, authenticated: false });
@@ -79,8 +85,13 @@ describe('life app', () => {
     });
     expect(second.status).toBe(409);
 
-    const dashboard = await request('/api/dashboard');
-    expect(dashboard.status).toBe(200);
+    const dashboard = await json<{ calendar: { configured: boolean } }>(
+      await request('/api/dashboard'),
+    );
+    expect(dashboard.calendar.configured).toBe(false);
+
+    const calendar = await json<{ configured: boolean }>(await request('/api/calendar'));
+    expect(calendar.configured).toBe(false);
   });
 
   it('creates, edits, toggles and deletes a task', async () => {
@@ -130,11 +141,21 @@ describe('life app', () => {
     });
     expect(gmail.status).toBe(200);
 
-    const settings = await json<{ gmail: { configured: boolean; email: string } }>(
-      await request('/api/settings'),
-    );
+    const calendarUrl = 'https://calendar.google.com/calendar/ical/secret/basic.ics';
+    const calendar = await request('/api/settings/calendar', {
+      method: 'PUT',
+      body: JSON.stringify({ icsUrl: calendarUrl }),
+    });
+    expect(calendar.status).toBe(200);
+
+    const settings = await json<{
+      gmail: { configured: boolean; email: string };
+      calendar: { configured: boolean };
+    }>(await request('/api/settings'));
     expect(settings.gmail).toMatchObject({ configured: true, email: 'me@gmail.com' });
+    expect(settings.calendar.configured).toBe(true);
     expect(JSON.stringify(settings)).not.toContain('abcd');
+    expect(JSON.stringify(settings)).not.toContain(calendarUrl);
 
     const note = await request('/api/notes', {
       method: 'POST',

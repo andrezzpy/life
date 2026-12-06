@@ -29,6 +29,7 @@ import { useToast } from './Toast';
 import { TaskRow } from './TaskRow';
 import { TaskEditor } from './TaskEditor';
 import { EmailCard } from './EmailCard';
+import { CalendarCard } from './CalendarCard';
 import { WeatherCard } from './WeatherCard';
 import { NotesCard } from './NotesCard';
 import { LinksCard } from './LinksCard';
@@ -170,7 +171,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
   const priorities = sortPriorities(openTasks).slice(0, 3);
   const overdueCount = openTasks.filter(task => task.overdue).length;
   const todayCount = openTasks.filter(task => task.dueToday).length;
-  const unread = data.email.status.counts.inboxUnseen;
+  const unread = data.email.status.counts.focusUnseen;
   const nextSummary = new Date(data.summary.nextAt);
 
   return (
@@ -183,7 +184,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
           </span>
           <div>
             <p className="m-0 text-[16px] font-semibold tracking-[-0.02em]">Life</p>
-            <p className="m-0 text-[11.5px] text-[var(--muted)]">La tua giornata, in un solo posto</p>
+            <p className="m-0 text-[11.5px] text-[var(--muted)]">Il suo assistente personale</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -211,7 +212,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
             <div>
               <p className="eyebrow">Oggi</p>
               <h1 id="day-title" className="mb-1 mt-1.5 text-[clamp(25px,4vw,34px)] font-semibold leading-[1.05] tracking-[-0.045em]">
-                {greeting()}.
+                {greeting()}, signore.
               </h1>
               <p className="m-0 text-[13px] text-[var(--muted)]">{data.date} · {data.time}</p>
             </div>
@@ -230,7 +231,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
               </div>
               <div className="rounded-xl bg-[var(--panel-strong)] px-3 py-2.5 shadow-[var(--shadow-soft)]">
                 <p className="m-0 text-[18px] font-semibold leading-none">{unread}</p>
-                <p className="mt-1 text-[10.5px] text-[var(--muted)]">email non lette</p>
+                <p className="mt-1 text-[10.5px] text-[var(--muted)]">email da gestire</p>
               </div>
             </div>
           </div>
@@ -291,7 +292,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
                 {todayTasks.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[var(--line-strong)] px-4 py-5 text-center">
                     <p className="m-0 text-[13px] font-medium">Nessuna scadenza per oggi.</p>
-                    <p className="m-0 mt-1 text-[11.5px] text-[var(--muted)]">Il calendario non è ancora collegato: qui vedrai gli eventi quando lo attiverai.</p>
+                    <p className="m-0 mt-1 text-[11.5px] text-[var(--muted)]">Aggiungi un’attività o controlla gli impegni nel calendario.</p>
                   </div>
                 ) : (
                   <div className="timeline">
@@ -437,6 +438,11 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
               )}
             </section>
 
+            <CalendarCard
+              snapshot={data.calendar}
+              onChange={calendar => setData(current => current ? { ...current, calendar } : current)}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
             <EmailCard
               snapshot={data.email}
               onChange={email => setData(current => current ? { ...current, email } : current)}
@@ -487,8 +493,10 @@ function DashboardSkeleton() {
         </div>
         <div className="grid gap-4">
           <div className="skeleton h-40 rounded-[18px]" />
-          <div className="skeleton h-64 rounded-[18px]" />
-          <div className="skeleton h-48 rounded-[18px]" />
+          <div className="skeleton h-56 rounded-[18px]" />
+          <div className="skeleton h-52 rounded-[18px]" />
+          <div className="skeleton h-44 rounded-[18px]" />
+          <div className="skeleton h-40 rounded-[18px]" />
         </div>
       </div>
     </div>

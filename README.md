@@ -2,23 +2,22 @@
 
 Dashboard personale a costo zero: agenda, attività, meteo, note, link rapidi e una sintesi delle email Gmail. Ogni mattina alle 07:00 (Europe/Rome) invia un riepilogo su Telegram e via email.
 
-App autonoma estratta dal monorepo FreeLLMAPI: database, segreti e deploy sono indipendenti dal gateway LLM.
-
 ## Cosa include
 
 - **Agenda** con timeline di oggi, attività scadute, prossime e senza data.
-- **Attività** con titolo, note, scadenza, priorità, progetto/tag e promemoria.
-- **Gmail in sola lettura** via IMAP: solo metadati e flag (mittente, oggetto, data, etichette, letto, importante/preferito). Nessun corpo, allegato o modifica.
-- **Riepilogo mattutino** alle 07:00 su Telegram + copia email. Se l’host è spento, viene recuperato al riavvio successivo.
+- **Google Calendar in sola lettura** tramite indirizzo ICS segreto, con ricorrenze.
+- **Attività** con note, scadenza, priorità, progetto e promemoria.
+- **Gmail in sola lettura** via IMAP: solo metadati e flag, nessun corpo o allegato.
+- **Riepilogo mattutino** alle 07:00 su Telegram + copia email.
 - **Meteo** con Open-Meteo e geolocalizzazione del browser.
 - **Note rapide** e **link rapidi**.
-- Tema chiaro/scuro/sistema, layout responsive, WCAG 2.2 AA.
+- Tema chiaro/scuro/sistema, layout responsive e accessibilità di base.
 
 ## Requisiti
 
-- Node.js `>=20.18 <25`
+- Node.js `>=22 <25`
 - npm `>=10`
-- Un host sempre acceso (PC, mini PC o Raspberry Pi)
+- Un host sempre acceso per il riepilogo automatico
 - Tailscale per l’accesso remoto gratuito (opzionale ma consigliato)
 
 ## Avvio rapido
@@ -43,6 +42,15 @@ Life usa una **password applicativa Google**, non la password dell’account.
 4. In Life apri **Impostazioni → Gmail**, inserisci indirizzo, password applicativa a 16 caratteri e l’eventuale indirizzo di archivio per il riepilogo.
 
 La stessa password viene usata via SMTP per inviare la copia del riepilogo. Life non invia altre email e non modifica la casella.
+
+## Google Calendar
+
+1. Apri Google Calendar da desktop.
+2. Vai su **Impostazioni → Integrazione calendario** del calendario desiderato.
+3. Copia **Indirizzo segreto nel formato iCal**.
+4. In Life apri **Impostazioni → Google Calendar**, incolla l’indirizzo e salva, poi usa **Sincronizza ora**.
+
+L’indirizzo viene cifrato nel database e non viene più mostrato dall’interfaccia. Gli eventi ricorrenti e le eccezioni sono espansi automaticamente.
 
 ## Telegram
 
@@ -125,12 +133,11 @@ sudo systemctl status life
 Servono **database e chiave**:
 
 ```bash
-# con il servizio fermo, oppure usando sqlite3 .backup
 cp data/life.db /percorso/backup/life-$(date +%F).db
 cp data/.life-encryption-key /percorso/backup/
 ```
 
-Tieni la chiave separata dal database. Se la perdi, i segreti (password Gmail, token Telegram) non sono più decifrabili: dovrai reinserirli.
+Tieni la chiave separata dal database. Se la perdi, i segreti non sono più decifrabili e dovrai reinserirli.
 
 ## Privacy e conservazione
 
@@ -140,19 +147,23 @@ Tieni la chiave separata dal database. Se la perdi, i segreti (password Gmail, t
 - Corpi email, allegati e cronologia completa: mai salvati.
 - Attività e note: fino a eliminazione.
 - Segreti: cifrati con AES-256-GCM nel database locale.
-- Nessun servizio cloud oltre a Gmail/Telegram/Open-Meteo, tutti gratuiti.
+- Nessun servizio cloud oltre a Gmail/Telegram/Google Calendar/Open-Meteo.
 
-## Test e verifica
+## Test
 
 ```bash
-npm test
 npm run typecheck
+npm test
 npm run build
 ```
 
+## Versioning
+
+La versione corrente è in `VERSION`; la cronologia è in `CHANGELOG.md`.
+Le release usano tag SemVer e GitHub Releases.
+
 ## Limiti attuali
 
-- Nessun provider calendario collegato: la timeline mostra le attività, non eventi esterni.
-- Gmail è in sola lettura e non espone il contenuto delle email.
 - Un solo utente per installazione.
-- Il riepilogo automatico richiede che l’host sia acceso o che venga riavviato dopo le 07:00.
+- Calendario e Gmail in sola lettura.
+- Il riepilogo automatico richiede un host sempre acceso o il riavvio dopo le 07:00.

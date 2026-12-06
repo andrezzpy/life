@@ -3,6 +3,7 @@ import type { Db } from '../db.js';
 import type { LifeConfig } from '../config.js';
 import { listTasks } from '../tasks.js';
 import { getEmailSnapshot } from '../services/email.js';
+import { getCalendarSnapshot } from '../services/calendar.js';
 import { getLocation } from '../settings.js';
 import { fetchWeather, isLocationFresh, type WeatherSnapshot } from '../services/weather.js';
 import { nextSummaryAt, summaryStatus } from '../summary.js';
@@ -36,6 +37,7 @@ export function createDashboardRouter(db: Db, config: LifeConfig): Router {
       notes,
       links,
       email: getEmailSnapshot(db),
+      calendar: await getCalendarSnapshot(db, { now }),
       weather: {
         configured: Boolean(location),
         stale: Boolean(location) && !fresh,

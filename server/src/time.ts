@@ -137,6 +137,15 @@ export function formatRomeDateTime(date: Date): string {
   }).format(date);
 }
 
+export function formatRomeDayShort(date: Date): string {
+  return new Intl.DateTimeFormat('it-IT', {
+    timeZone: ROME_ZONE,
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+  }).format(date);
+}
+
 export function isSameRomeDay(iso: string, reference = new Date()): boolean {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return false;

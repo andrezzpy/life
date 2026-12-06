@@ -50,8 +50,8 @@ export async function sendArchiveEmail(
 export async function testArchiveEmail(config: GmailConfig): Promise<MailResult> {
   return sendArchiveEmail(
     config,
-    'Life · email di prova',
-    'Questa è una email di prova inviata da Life tramite Gmail SMTP.',
-    '<p>Questa è una email di prova inviata da <strong>Life</strong> tramite Gmail SMTP.</p>',
+    '✉️ Life · verifica del canale email',
+    '☀️ Signore, il canale email è operativo.',
+    '<p>☀️ Signore, il canale email è operativo.</p>',
   );
 }

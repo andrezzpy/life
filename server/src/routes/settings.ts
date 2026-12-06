@@ -2,21 +2,27 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Db } from '../db.js';
 import {
+  clearCalendarConfig,
   clearGmailConfig,
   clearTelegramConfig,
+  getCalendarIcsUrl,
+  getCalendarSyncState,
   getGmailConfig,
   getLocation,
   getReminderLeadMinutes,
   getTelegramConfig,
   isSummaryEnabled,
+  saveCalendarConfig,
   saveGmailConfig,
   saveTelegramConfig,
   setReminderLeadMinutes,
   setSummaryEnabled,
 } from '../settings.js';
+import { clearCalendarCache } from '../services/calendar.js';
 import { isLocationFresh } from '../services/weather.js';
 import { testArchiveEmail } from '../services/mailer.js';
 import { testTelegram } from '../services/telegram.js';
+import { LIFE_VERSION } from '../version.js';
 
 const gmailSchema = z.object({
   email: z.string().trim().email('Inserisci un indirizzo Gmail valido'),
@@ -27,6 +33,16 @@ const gmailSchema = z.object({
 const telegramSchema = z.object({
   botToken: z.string().max(300).optional(),
   chatId: z.string().trim().min(1, 'Inserisci il chat ID').max(120),
+});
+
+const calendarSchema = z.object({
+  icsUrl: z.string().trim().min(1, 'Inserisci l’indirizzo ICS').max(4000).refine(value => {
+    try {
+      return new URL(value).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Inserisci un indirizzo ICS HTTPS valido'),
 });
 
 const reminderSchema = z.object({
@@ -44,7 +60,9 @@ export function createSettingsRouter(db: Db): Router {
     const gmail = getGmailConfig(db);
     const telegram = getTelegramConfig(db);
     const location = getLocation(db);
+    const calendarStatus = getCalendarSyncState(db);
     res.json({
+      version: LIFE_VERSION,
       gmail: {
         configured: Boolean(gmail),
         email: gmail?.email ?? null,
@@ -53,6 +71,12 @@ export function createSettingsRouter(db: Db): Router {
       telegram: {
         configured: Boolean(telegram),
         chatId: telegram?.chatId ?? null,
+      },
+      calendar: {
+        configured: Boolean(getCalendarIcsUrl(db)),
+        lastSyncAt: calendarStatus.lastSyncAt,
+        lastError: calendarStatus.lastError,
+        eventCount: calendarStatus.eventCount,
       },
       reminderLeadMinutes: getReminderLeadMinutes(db),
       summaryEnabled: isSummaryEnabled(db),
@@ -91,6 +115,23 @@ export function createSettingsRouter(db: Db): Router {
 
   router.delete('/telegram', (_req, res) => {
     clearTelegramConfig(db);
+    res.status(204).end();
+  });
+
+  router.put('/calendar', (req, res) => {
+    const parsed = calendarSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      return;
+    }
+    saveCalendarConfig(db, parsed.data.icsUrl);
+    clearCalendarCache();
+    res.json({ ok: true, calendar: { configured: true } });
+  });
+
+  router.delete('/calendar', (_req, res) => {
+    clearCalendarConfig(db);
+    clearCalendarCache();
     res.status(204).end();
   });
 

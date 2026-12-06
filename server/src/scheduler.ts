@@ -23,9 +23,9 @@ function reminderText(task: Task, kind: 'pre' | 'due'): string {
   const due = task.dueAt ? formatRomeDateTime(new Date(task.dueAt)) : '';
   const title = escapeTelegramHtml(task.title);
   if (kind === 'due') {
-    return `<b>Attività in scadenza</b>\n${title}${due ? `\nScadenza: ${escapeTelegramHtml(due)}` : ''}`;
+    return `<b>⚠️ Signore, l’attività è in scadenza.</b>\n${title}${due ? `\nScadenza: ${escapeTelegramHtml(due)}` : ''}`;
   }
-  return `<b>Promemoria</b>\n${title}${due ? `\nScadenza: ${escapeTelegramHtml(due)}` : ''}`;
+  return `<b>⏰ Promemoria, signore.</b>\n${title}${due ? `\nScadenza: ${escapeTelegramHtml(due)}` : ''}`;
 }
 
 function cleanupExpiredData(db: Db): void {

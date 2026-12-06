@@ -1,6 +1,6 @@
 {
   "name": "life",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "private": true,
   "description": "Dashboard personale a costo zero: agenda, attività, meteo, note, link rapidi e riepilogo quotidiano.",
   "workspaces": [
@@ -18,7 +18,7 @@
     "concurrently": "^9.1.2"
   },
   "engines": {
-    "node": ">=20.18.0 <25.0.0",
+    "node": ">=22.0.0 <25.0.0",
     "npm": ">=10.0.0"
   }
 }

@@ -16,7 +16,7 @@ export function WeatherCard({ weather, onRefresh }: WeatherCardProps) {
 
   function updateLocation() {
     if (!navigator.geolocation) {
-      notify('La geolocalizzazione non è disponibile in questo browser', 'error');
+      notify('Geolocation is not available in this browser', 'error');
       return;
     }
     setBusy(true);
@@ -25,9 +25,9 @@ export function WeatherCard({ weather, onRefresh }: WeatherCardProps) {
         try {
           await api.weather.setLocation(position.coords.latitude, position.coords.longitude);
           await onRefresh();
-          notify('Posizione aggiornata', 'success');
+          notify('Location updated', 'success');
         } catch (caught) {
-          notify(caught instanceof ApiError ? caught.message : 'Posizione non salvata', 'error');
+          notify(caught instanceof ApiError ? caught.message : 'Location not saved', 'error');
         } finally {
           setBusy(false);
         }
@@ -36,8 +36,8 @@ export function WeatherCard({ weather, onRefresh }: WeatherCardProps) {
         setBusy(false);
         notify(
           error.code === error.PERMISSION_DENIED
-            ? 'Permesso posizione negato dal browser'
-            : 'Impossibile ottenere la posizione',
+            ? 'Location permission denied by the browser'
+            : 'Unable to get your location',
           'error',
         );
       },
@@ -51,7 +51,7 @@ export function WeatherCard({ weather, onRefresh }: WeatherCardProps) {
       <div className="card-header">
         <h2 id="weather-title" className="card-title">
           <CloudSun size={17} aria-hidden="true" />
-          Meteo
+          Weather
         </h2>
         {weather.configured ? (
           <button
@@ -59,8 +59,8 @@ export function WeatherCard({ weather, onRefresh }: WeatherCardProps) {
             className="icon-btn h-8 w-8"
             onClick={updateLocation}
             disabled={busy}
-            aria-label="Aggiorna posizione meteo"
-            title="Aggiorna posizione"
+            aria-label="Refresh weather location"
+            title="Refresh location"
           >
             {busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
           </button>
@@ -84,31 +84,31 @@ export function WeatherCard({ weather, onRefresh }: WeatherCardProps) {
               <p className="m-0 mt-0.5 text-[12.5px] font-semibold">{Math.round(data.min)}° / {Math.round(data.max)}°</p>
             </div>
             <div>
-              <p className="m-0 text-[10.5px] text-[var(--muted)]">Percepita</p>
+              <p className="m-0 text-[10.5px] text-[var(--muted)]">Feels like</p>
               <p className="m-0 mt-0.5 text-[12.5px] font-semibold">{Math.round(data.apparent)}°</p>
             </div>
             <div>
-              <p className="m-0 text-[10.5px] text-[var(--muted)]">Pioggia</p>
+              <p className="m-0 text-[10.5px] text-[var(--muted)]">Rain</p>
               <p className="m-0 mt-0.5 text-[12.5px] font-semibold">{data.precipitation}%</p>
             </div>
           </div>
           <p className="mt-3 text-[10.5px] text-[var(--muted)]">
-            Aggiornato {formatRelative(data.updatedAt)}
+            Updated {formatRelative(data.updatedAt)}
           </p>
         </div>
       ) : (
         <div className="py-1">
           <p className="m-0 text-[13px] leading-relaxed text-[var(--muted)]">
             {weather.stale
-              ? 'La posizione salvata ha più di 7 giorni. Aggiornala per riattivare il meteo.'
-              : 'Attiva la posizione dal browser per vedere il meteo di oggi.'}
+              ? 'The saved location is more than 7 days old. Refresh it to reactivate weather.'
+              : "Enable location from your browser to see today's weather."}
           </p>
           <button type="button" className="btn btn-secondary mt-3" onClick={updateLocation} disabled={busy}>
             {busy ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
-            {weather.stale ? 'Aggiorna posizione' : 'Attiva meteo'}
+            {weather.stale ? 'Refresh location' : 'Enable weather'}
           </button>
           <p className="mt-2 text-[10.5px] text-[var(--muted)]">
-            La posizione viene usata solo per il meteo e scartata dopo 7 giorni.
+            Location is used only for weather and discarded after 7 days.
           </p>
         </div>
       )}

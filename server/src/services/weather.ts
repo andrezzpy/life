@@ -22,38 +22,38 @@ const CACHE_MS = 15 * 60 * 1000;
 const LOCATION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const WEATHER_LABELS: Record<number, string> = {
-  0: 'Sereno',
-  1: 'Prevalentemente sereno',
-  2: 'Parzialmente nuvoloso',
-  3: 'Nuvoloso',
-  45: 'Nebbia',
-  48: 'Nebbia con brina',
-  51: 'Pioviggine leggera',
-  53: 'Pioviggine',
-  55: 'Pioviggine intensa',
-  56: 'Pioviggine gelata',
-  57: 'Pioviggine gelata intensa',
-  61: 'Pioggia leggera',
-  63: 'Pioggia',
-  65: 'Pioggia intensa',
-  66: 'Pioggia gelata',
-  67: 'Pioggia gelata intensa',
-  71: 'Neve leggera',
-  73: 'Neve',
-  75: 'Neve intensa',
-  77: 'Granelli di neve',
-  80: 'Rovesci leggeri',
-  81: 'Rovesci',
-  82: 'Rovesci intensi',
-  85: 'Rovesci di neve',
-  86: 'Rovesci di neve intensi',
-  95: 'Temporale',
-  96: 'Temporale con grandine',
-  99: 'Temporale forte con grandine',
+  0: 'Clear sky',
+  1: 'Mainly clear',
+  2: 'Partly cloudy',
+  3: 'Overcast',
+  45: 'Fog',
+  48: 'Depositing rime fog',
+  51: 'Light drizzle',
+  53: 'Moderate drizzle',
+  55: 'Dense drizzle',
+  56: 'Light freezing drizzle',
+  57: 'Dense freezing drizzle',
+  61: 'Slight rain',
+  63: 'Moderate rain',
+  65: 'Heavy rain',
+  66: 'Light freezing rain',
+  67: 'Heavy freezing rain',
+  71: 'Slight snowfall',
+  73: 'Moderate snowfall',
+  75: 'Heavy snowfall',
+  77: 'Snow grains',
+  80: 'Slight rain showers',
+  81: 'Moderate rain showers',
+  82: 'Violent rain showers',
+  85: 'Slight snow showers',
+  86: 'Heavy snow showers',
+  95: 'Thunderstorm',
+  96: 'Thunderstorm with slight hail',
+  99: 'Thunderstorm with heavy hail',
 };
 
 export function weatherLabel(code: number): string {
-  return WEATHER_LABELS[code] ?? 'Condizioni variabili';
+  return WEATHER_LABELS[code] ?? 'Variable conditions';
 }
 
 export function isLocationFresh(location: LocationState | null, maxAgeMs = LOCATION_MAX_AGE_MS): boolean {
@@ -73,14 +73,14 @@ export async function fetchWeather(location: LocationState): Promise<WeatherSnap
     longitude: String(location.longitude),
     current: 'temperature_2m,apparent_temperature,weather_code',
     daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-    timezone: 'Europe/Rome',
+    timezone: 'auto',
     forecast_days: '1',
   });
   const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`, {
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
-    throw new Error(`Open-Meteo ha risposto ${response.status}`);
+    throw new Error(`Open-Meteo responded with ${response.status}`);
   }
   const data = await response.json() as {
     current?: {

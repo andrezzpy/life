@@ -12,8 +12,8 @@ interface CalendarCardProps {
 }
 
 function dayLabel(event: CalendarEvent): string {
-  if (isToday(event.start)) return 'Oggi';
-  if (isTomorrow(event.start)) return 'Domani';
+  if (isToday(event.start)) return 'Today';
+  if (isTomorrow(event.start)) return 'Tomorrow';
   return formatWeekday(event.start);
 }
 
@@ -27,9 +27,9 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
     try {
       const next = await api.calendar.sync();
       onChange(next);
-      notify('Calendario aggiornato', 'success');
+      notify('Calendar refreshed', 'success');
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Calendario non aggiornato', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Calendar not refreshed', 'error');
     } finally {
       setBusy(false);
     }
@@ -40,7 +40,7 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
       <div className="card-header">
         <h2 id="calendar-title" className="card-title">
           <CalendarDays size={17} aria-hidden="true" />
-          Calendario
+          Calendar
         </h2>
         {snapshot.configured ? (
           <button
@@ -48,8 +48,8 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
             className="icon-btn h-8 w-8"
             onClick={sync}
             disabled={busy}
-            aria-label="Sincronizza calendario"
-            title="Sincronizza calendario"
+            aria-label="Sync calendar"
+            title="Sync calendar"
           >
             {busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
           </button>
@@ -59,12 +59,12 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
       {!snapshot.configured ? (
         <div className="py-2">
           <p className="m-0 text-[13px] leading-relaxed text-[var(--muted)]">
-            Collega il tuo Google Calendar con l’indirizzo ICS segreto. Life lo legge in sola lettura,
-            senza accesso al tuo account.
+            Connect your Google Calendar with its secret ICS URL. Life reads it read-only,
+            without access to your account.
           </p>
           <button type="button" className="btn btn-secondary mt-3" onClick={onOpenSettings}>
             <Settings size={14} aria-hidden="true" />
-            Collega calendario
+            Connect calendar
           </button>
         </div>
       ) : (
@@ -77,7 +77,7 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
 
           {events.length === 0 ? (
             <p className="m-0 py-3 text-[12.5px] text-[var(--muted)]">
-              Nessun impegno nei prossimi giorni, signore.
+              No upcoming commitments, sir.
             </p>
           ) : (
             <div className="grid gap-1">
@@ -89,7 +89,7 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
                   <div className="w-[78px] shrink-0 pt-0.5">
                     {event.allDay ? (
                       <p className="m-0 whitespace-nowrap text-[10.5px] font-semibold text-[var(--muted-strong)]">
-                        Tutto il giorno
+                        All day
                       </p>
                     ) : (
                       <p className="m-0 text-[13px] font-semibold tabular-nums">{formatTime(event.start)}</p>
@@ -101,8 +101,8 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
                     <p className="m-0 mt-0.5 flex items-center gap-1 text-[10.5px] text-[var(--muted)]">
                       {event.location ? <MapPin size={11} aria-hidden="true" /> : null}
                       <span className="truncate">
-                        {event.location ?? event.calendarName ?? 'Calendario'}
-                        {event.recurring ? ' · ricorrente' : ''}
+                        {event.location ?? event.calendarName ?? 'Calendar'}
+                        {event.recurring ? ' · recurring' : ''}
                       </span>
                     </p>
                   </div>
@@ -112,8 +112,8 @@ export function CalendarCard({ snapshot, onChange, onOpenSettings }: CalendarCar
           )}
 
           <p className="mt-2 text-[10.5px] text-[var(--muted)]">
-            {events.length > 6 ? `Altri ${events.length - 6} impegni · ` : ''}
-            Aggiornato {formatRelative(snapshot.status.lastSyncAt) || 'mai'}
+            {events.length > 6 ? `${events.length - 6} more commitments · ` : ''}
+            Updated {formatRelative(snapshot.status.lastSyncAt) || 'never'}
           </p>
         </>
       )}

@@ -1,0 +1,23 @@
+[Unit]
+Description=Life dashboard
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=life
+Group=life
+WorkingDirectory=/opt/life
+EnvironmentFile=/etc/life/life.env
+ExecStart=/usr/bin/node /opt/life/server/dist/index.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/life
+
+[Install]
+WantedBy=multi-user.target

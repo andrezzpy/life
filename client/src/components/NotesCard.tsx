@@ -23,9 +23,9 @@ export function NotesCard({ notes, onRefresh }: NotesCardProps) {
       await api.notes.create(body.trim());
       setBody('');
       await onRefresh();
-      notify('Nota salvata', 'success');
+      notify('Note saved', 'success');
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Nota non salvata', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Note not saved', 'error');
     } finally {
       setBusy(false);
     }
@@ -37,7 +37,7 @@ export function NotesCard({ notes, onRefresh }: NotesCardProps) {
       await api.notes.remove(note.id);
       await onRefresh();
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Nota non eliminata', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Note not deleted', 'error');
     } finally {
       setRemoving(null);
     }
@@ -48,7 +48,7 @@ export function NotesCard({ notes, onRefresh }: NotesCardProps) {
       <div className="card-header">
         <h2 id="notes-title" className="card-title">
           <StickyNote size={17} aria-hidden="true" />
-          Note rapide
+          Quick notes
         </h2>
       </div>
 
@@ -57,18 +57,18 @@ export function NotesCard({ notes, onRefresh }: NotesCardProps) {
           className="input min-h-9"
           value={body}
           onChange={event => setBody(event.target.value)}
-          placeholder="Scrivi una nota…"
+          placeholder="Write a note…"
           maxLength={2000}
-          aria-label="Nuova nota"
+          aria-label="New note"
         />
-        <button type="submit" className="btn btn-secondary min-h-9 px-3" disabled={busy || !body.trim()} aria-label="Salva nota">
+        <button type="submit" className="btn btn-secondary min-h-9 px-3" disabled={busy || !body.trim()} aria-label="Save note">
           {busy ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
         </button>
       </form>
 
       <div className="mt-2">
         {notes.length === 0 ? (
-          <p className="m-0 py-3 text-[12.5px] text-[var(--muted)]">Nessuna nota. Le note restano finché non le elimini.</p>
+          <p className="m-0 py-3 text-[12.5px] text-[var(--muted)]">No notes. Notes remain until you delete them.</p>
         ) : (
           notes.slice(0, 5).map(note => (
             <div key={note.id} className="group flex items-start gap-2">
@@ -78,7 +78,7 @@ export function NotesCard({ notes, onRefresh }: NotesCardProps) {
                 className="icon-btn danger mt-1 h-7 w-7 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
                 onClick={() => remove(note)}
                 disabled={removing === note.id}
-                aria-label="Elimina nota"
+                aria-label="Delete note"
               >
                 {removing === note.id ? <Loader2 size={13} className="spin" /> : <Trash2 size={13} />}
               </button>

@@ -124,7 +124,7 @@ export function parseCalendarEvents(
 
   events.sort((a, b) => {
     if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
-    return a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'it');
+    return a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'en');
   });
 
   const seen = new Set<string>();
@@ -140,28 +140,28 @@ export function parseCalendarEvents(
 async function fetchIcs(url: string): Promise<string> {
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:') {
-    throw new Error('L’indirizzo del calendario deve usare HTTPS');
+    throw new Error('Calendar URL must use HTTPS');
   }
   const response = await fetch(parsed, {
     headers: {
       accept: 'text/calendar, text/plain, */*',
-      'user-agent': 'Life/0.1 calendar sync',
+      'user-agent': 'Life calendar sync',
     },
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
-    throw new Error(`Il calendario ha risposto ${response.status}`);
+    throw new Error(`Calendar responded with ${response.status}`);
   }
   const contentLength = Number(response.headers.get('content-length') ?? 0);
   if (contentLength > MAX_ICS_BYTES) {
-    throw new Error('Il calendario remoto è troppo grande');
+    throw new Error('Remote calendar is too large');
   }
   const body = await response.text();
   if (Buffer.byteLength(body, 'utf8') > MAX_ICS_BYTES) {
-    throw new Error('Il calendario remoto è troppo grande');
+    throw new Error('Remote calendar is too large');
   }
   if (!body.includes('BEGIN:VCALENDAR')) {
-    throw new Error('La risposta non sembra un calendario iCalendar');
+    throw new Error('Response is not an iCalendar feed');
   }
   return body;
 }
@@ -234,7 +234,7 @@ export async function syncCalendar(
       lastError: sanitizeError(error),
     };
     setCalendarSyncState(db, nextState);
-    throw new Error(nextState.lastError ?? 'Sincronizzazione calendario non riuscita');
+    throw new Error(nextState.lastError ?? 'Calendar sync failed');
   }
 }
 

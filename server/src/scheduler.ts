@@ -8,7 +8,7 @@ import {
   markReminderSent,
   type Task,
 } from './tasks.js';
-import { formatRomeDateTime } from './time.js';
+import { formatLocalDateTime } from './time.js';
 import {
   sendMorningSummary,
   shouldSendScheduledSummary,
@@ -20,12 +20,12 @@ let timer: NodeJS.Timeout | null = null;
 let running = false;
 
 function reminderText(task: Task, kind: 'pre' | 'due'): string {
-  const due = task.dueAt ? formatRomeDateTime(new Date(task.dueAt)) : '';
+  const due = task.dueAt ? formatLocalDateTime(new Date(task.dueAt)) : '';
   const title = escapeTelegramHtml(task.title);
   if (kind === 'due') {
-    return `<b>⚠️ Signore, l’attività è in scadenza.</b>\n${title}${due ? `\nScadenza: ${escapeTelegramHtml(due)}` : ''}`;
+    return `<b>⚠️ Sir, this task is due.</b>\n${title}${due ? `\nDue: ${escapeTelegramHtml(due)}` : ''}`;
   }
-  return `<b>⏰ Promemoria, signore.</b>\n${title}${due ? `\nScadenza: ${escapeTelegramHtml(due)}` : ''}`;
+  return `<b>⏰ Reminder, sir.</b>\n${title}${due ? `\nDue: ${escapeTelegramHtml(due)}` : ''}`;
 }
 
 function cleanupExpiredData(db: Db): void {
@@ -65,17 +65,17 @@ async function tick(db: Db, config: LifeConfig): Promise<void> {
     if (shouldSendScheduledSummary(db, now, config.summaryHour, config.summaryMinute)) {
       try {
         const delivery = await sendMorningSummary(db, { markAsSent: true, now });
-        const failed = [delivery.telegram, delivery.email]
+        const failed = [delivery.telegram]
           .filter(channel => channel.configured && !channel.ok)
           .map(channel => channel.error)
           .filter(Boolean);
         if (failed.length > 0) {
-          console.warn(`[life] Riepilogo inviato con errori: ${failed.join(' · ')}`);
+          console.warn(`[life] Summary sent with errors: ${failed.join(' · ')}`);
         } else {
-          console.log('[life] Riepilogo mattutino inviato.');
+          console.log('[life] Morning summary sent.');
         }
       } catch (error) {
-        console.warn(`[life] Riepilogo non inviato: ${error instanceof Error ? error.message : String(error)}`);
+        console.warn(`[life] Summary not sent: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
   } finally {

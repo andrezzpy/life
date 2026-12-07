@@ -1,14 +1,13 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { setTimezone } from './timezone.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const lifeRoot = path.resolve(here, '../..');
 
 dotenv.config({ path: path.join(lifeRoot, '.env') });
 dotenv.config();
-
-export const ROME_ZONE = 'Europe/Rome';
 
 function intEnv(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -33,6 +32,7 @@ export interface LifeConfig {
   secureCookies: boolean | undefined;
   allowedOrigins: string[];
   trustProxy: boolean;
+  timezone: string;
   summaryHour: number;
   summaryMinute: number;
   schedulerEnabled: boolean;
@@ -67,6 +67,7 @@ export function loadConfig(): LifeConfig {
       ...extraOrigins,
     ],
     trustProxy: boolEnv('LIFE_TRUST_PROXY', false),
+    timezone: setTimezone(process.env.LIFE_TIMEZONE),
     summaryHour: intEnv('LIFE_SUMMARY_HOUR', 7),
     summaryMinute: intEnv('LIFE_SUMMARY_MINUTE', 0),
     schedulerEnabled: boolEnv('LIFE_SCHEDULER', true),

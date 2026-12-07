@@ -1,8 +1,8 @@
 {
   "name": "life",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Dashboard personale self-hosted: agenda, attività, meteo, note, link rapidi e riepilogo quotidiano.",
+  "description": "Self-hosted personal dashboard: schedule, tasks, weather, notes, quick links and a daily briefing.",
   "workspaces": [
     "server",
     "client"

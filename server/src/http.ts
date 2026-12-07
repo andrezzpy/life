@@ -31,7 +31,7 @@ export function requireAuth(db: Db): RequestHandler {
   return (req, res, next) => {
     const user = requestUser(db, req);
     if (!user) {
-      res.status(401).json({ error: { message: 'Accesso richiesto' } });
+      res.status(401).json({ error: { message: 'Authentication required' } });
       return;
     }
     res.locals.user = user;
@@ -80,7 +80,7 @@ export function csrfGuard(config: LifeConfig): RequestHandler {
       return;
     }
     if (!isAllowedOrigin(req.headers.origin, req, config)) {
-      res.status(403).json({ error: { message: 'Origine non autorizzata' } });
+      res.status(403).json({ error: { message: 'Origin not allowed' } });
       return;
     }
     next();

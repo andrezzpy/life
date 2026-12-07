@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up the Life database
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/life-backup

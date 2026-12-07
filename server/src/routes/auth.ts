@@ -22,18 +22,18 @@ import {
 import { asyncHandler, currentUser, isSecureRequest, requireAuth } from '../http.js';
 
 const setupSchema = z.object({
-  email: z.string().trim().email('Inserisci un indirizzo email valido'),
-  password: z.string().min(8, 'La password deve avere almeno 8 caratteri'),
+  email: z.string().trim().email('Enter a valid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().min(1, 'Inserisci l’email'),
-  password: z.string().min(1, 'Inserisci la password'),
+  email: z.string().trim().min(1, 'Enter your email'),
+  password: z.string().min(1, 'Enter your password'),
 });
 
 const passwordSchema = z.object({
-  currentPassword: z.string().min(1, 'Inserisci la password attuale'),
-  newPassword: z.string().min(8, 'La nuova password deve avere almeno 8 caratteri'),
+  currentPassword: z.string().min(1, 'Enter your current password'),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
 });
 
 export function createAuthRouter(db: Db, config: LifeConfig): Router {
@@ -55,11 +55,11 @@ export function createAuthRouter(db: Db, config: LifeConfig): Router {
   router.post('/setup', asyncHandler(async (req, res) => {
     const parsed = setupSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     if (userCount(db) > 0) {
-      res.status(409).json({ error: { message: 'Account già configurato' } });
+      res.status(409).json({ error: { message: 'Account already configured' } });
       return;
     }
     const user = createUser(db, parsed.data.email, parsed.data.password);
@@ -71,20 +71,20 @@ export function createAuthRouter(db: Db, config: LifeConfig): Router {
   router.post('/login', asyncHandler(async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     const email = normalizeEmail(parsed.data.email);
     if (throttle.isLocked(email)) {
       const retry = throttle.retryAfterSeconds(email);
       res.setHeader('Retry-After', String(retry));
-      res.status(429).json({ error: { message: `Troppi tentativi. Riprova tra ${retry} secondi.` } });
+      res.status(429).json({ error: { message: `Too many attempts. Try again in ${retry} seconds.` } });
       return;
     }
     const user = verifyCredentials(db, email, parsed.data.password);
     if (!user) {
       throttle.fail(email);
-      res.status(401).json({ error: { message: 'Email o password non corretti' } });
+      res.status(401).json({ error: { message: 'Incorrect email or password' } });
       return;
     }
     throttle.succeed(email);
@@ -106,7 +106,7 @@ export function createAuthRouter(db: Db, config: LifeConfig): Router {
     const token = sessionTokenFromRequest(cookies, req.headers.authorization);
     const user = token ? validateSession(db, token) : null;
     if (!user) {
-      res.status(401).json({ error: { message: 'Accesso richiesto' } });
+      res.status(401).json({ error: { message: 'Authentication required' } });
       return;
     }
     res.json({ user });
@@ -115,13 +115,13 @@ export function createAuthRouter(db: Db, config: LifeConfig): Router {
   router.post('/password', requireAuth(db), asyncHandler(async (req, res) => {
     const parsed = passwordSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     const user = currentUser(res);
     const verified = verifyCredentials(db, user.email, parsed.data.currentPassword);
     if (!verified) {
-      res.status(401).json({ error: { message: 'Password attuale non corretta' } });
+      res.status(401).json({ error: { message: 'Current password is incorrect' } });
       return;
     }
     updatePassword(db, user.id, parsed.data.newPassword);

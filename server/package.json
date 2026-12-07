@@ -27,9 +27,9 @@
     "@types/compression": "^1.7.5",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.2",
-    "@types/node": "^22.15.3",
+    "@types/node": "^26.6.11",
     "tsx": "^4.19.4",
-    "typescript": "^5.8.3",
+    "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }
 }

@@ -41,7 +41,7 @@ export function createWeatherRouter(db: Db): Router {
   router.post('/location', (req, res) => {
     const parsed = locationSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: 'Coordinate non valide' } });
+      res.status(400).json({ error: { message: 'Invalid coordinates' } });
       return;
     }
     const location = setLocation(db, parsed.data.latitude, parsed.data.longitude);

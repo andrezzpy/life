@@ -11,13 +11,13 @@ initEncryptionKey(config.dbPath, config.encryptionKey);
 const app = createApp(db, config);
 const server = app.listen(config.port, config.host, () => {
   console.log(`[life] dashboard: http://${config.host}:${config.port}`);
-  console.log(`[life] timezone: Europe/Rome · riepilogo ${String(config.summaryHour).padStart(2, '0')}:${String(config.summaryMinute).padStart(2, '0')}`);
+  console.log(`[life] timezone: ${config.timezone} · summary ${String(config.summaryHour).padStart(2, '0')}:${String(config.summaryMinute).padStart(2, '0')}`);
 });
 
 const stop = startScheduler(db, config);
 
 function shutdown(signal: string): void {
-  console.log(`[life] ${signal}: chiusura in corso`);
+  console.log(`[life] ${signal}: shutting down`);
   stop();
   stopScheduler();
   server.close(() => {

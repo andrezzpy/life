@@ -27,9 +27,9 @@ export function LinksCard({ links, onRefresh }: LinksCardProps) {
       setUrl('');
       setOpen(false);
       await onRefresh();
-      notify('Link aggiunto', 'success');
+      notify('Link added', 'success');
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Link non salvato', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Link not saved', 'error');
     } finally {
       setBusy(false);
     }
@@ -41,7 +41,7 @@ export function LinksCard({ links, onRefresh }: LinksCardProps) {
       await api.links.remove(link.id);
       await onRefresh();
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Link non eliminato', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Link not deleted', 'error');
     } finally {
       setRemoving(null);
     }
@@ -52,13 +52,13 @@ export function LinksCard({ links, onRefresh }: LinksCardProps) {
       <div className="card-header">
         <h2 id="links-title" className="card-title">
           <Link2 size={17} aria-hidden="true" />
-          Link rapidi
+          Quick links
         </h2>
         <button
           type="button"
           className="icon-btn h-8 w-8"
           onClick={() => setOpen(value => !value)}
-          aria-label={open ? 'Chiudi aggiunta link' : 'Aggiungi link'}
+          aria-label={open ? 'Close link form' : 'Add link'}
           aria-expanded={open}
         >
           <Plus size={16} />
@@ -71,10 +71,10 @@ export function LinksCard({ links, onRefresh }: LinksCardProps) {
             className="input min-h-9"
             value={label}
             onChange={event => setLabel(event.target.value)}
-            placeholder="Nome"
+            placeholder="Name"
             maxLength={80}
             required
-            aria-label="Nome del link"
+            aria-label="Link name"
           />
           <input
             className="input min-h-9"
@@ -83,20 +83,20 @@ export function LinksCard({ links, onRefresh }: LinksCardProps) {
             onChange={event => setUrl(event.target.value)}
             placeholder="https://…"
             required
-            aria-label="URL del link"
+            aria-label="Link URL"
           />
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn btn-ghost min-h-8 px-3" onClick={() => setOpen(false)}>Annulla</button>
+            <button type="button" className="btn btn-ghost min-h-8 px-3" onClick={() => setOpen(false)}>Cancel</button>
             <button type="submit" className="btn btn-primary min-h-8 px-3" disabled={busy}>
               {busy ? <Loader2 size={13} className="spin" aria-hidden="true" /> : null}
-              Aggiungi
+              Add
             </button>
           </div>
         </form>
       ) : null}
 
       {links.length === 0 && !open ? (
-        <p className="m-0 py-2 text-[12.5px] text-[var(--muted)]">Nessun link salvato. Aggiungi i tuoi accessi frequenti.</p>
+        <p className="m-0 py-2 text-[12.5px] text-[var(--muted)]">No saved links. Add your frequent destinations.</p>
       ) : (
         <div className="flex flex-col gap-1.5">
           {links.map(link => (
@@ -116,7 +116,7 @@ export function LinksCard({ links, onRefresh }: LinksCardProps) {
                 className="icon-btn danger h-7 w-7 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
                 onClick={() => remove(link)}
                 disabled={removing === link.id}
-                aria-label={`Elimina link ${link.label}`}
+                aria-label={`Delete link ${link.label}`}
               >
                 {removing === link.id ? <Loader2 size={13} className="spin" /> : <Trash2 size={13} />}
               </button>

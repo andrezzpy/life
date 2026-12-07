@@ -80,20 +80,20 @@ export function createApp(db: Db, config: LifeConfig): express.Express {
   app.use('/api/tasks', requireAuth(db), createTasksRouter(db));
   app.use('/api/notes', requireAuth(db), createNotesRouter(db));
   app.use('/api/links', requireAuth(db), createLinksRouter(db));
-  app.use('/api/settings', requireAuth(db), createSettingsRouter(db));
+  app.use('/api/settings', requireAuth(db), createSettingsRouter(db, config));
   app.use('/api/email', requireAuth(db), createEmailRouter(db));
   app.use('/api/calendar', requireAuth(db), createCalendarRouter(db));
   app.use('/api/weather', requireAuth(db), createWeatherRouter(db));
   app.use('/api/summary', requireAuth(db), createSummaryRouter(db, config));
 
   app.use('/api', (_req, res) => {
-    res.status(404).json({ error: { message: 'Endpoint non trovato' } });
+    res.status(404).json({ error: { message: 'Endpoint not found' } });
   });
 
   app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error('[life] request error:', error instanceof Error ? error.message : error);
     if (res.headersSent) return;
-    res.status(500).json({ error: { message: 'Errore interno del server' } });
+    res.status(500).json({ error: { message: 'Internal server error' } });
   });
 
   if (fs.existsSync(config.clientDist)) {

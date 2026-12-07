@@ -1,54 +1,72 @@
 # Changelog
 
-Tutte le modifiche rilevanti di Life sono documentate in questo file.
-Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versioning è [SemVer](https://semver.org/lang/it/).
+All notable changes to Life are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versioning follows [SemVer](https://semver.org/).
+
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- `LIFE_TIMEZONE` configuration (default `Europe/Rome`) for dates, reminders and the morning briefing.
+- Dashboard and settings APIs now expose the active timezone and briefing time.
+- English screenshots with demo data in the README.
+
+### Changed
+
+- The entire interface, briefing, reminders, logs and documentation are now in English.
+- The briefing time shown in settings comes from `LIFE_SUMMARY_HOUR` and `LIFE_SUMMARY_MINUTE`.
+
+### Removed
+
+- Email copy of the morning briefing: the briefing is now sent only to Telegram.
+- The "Briefing archive copy" field, the SMTP test endpoint and the Nodemailer dependency.
 
 ## [0.1.0] - 2026-12-06
 
-Prima versione pubblica. Nessuna modifica funzionale rispetto alla beta 1.
+First public release. No functional changes compared with beta 1.
 
-### Aggiunto
+### Added
 
-- Licenza MIT.
-- `SECURITY.md` e `CONTRIBUTING.md`.
-- Guida per l'hosting sempre acceso su Oracle Cloud Always Free.
-- Dependabot per dipendenze npm e GitHub Actions.
-- Badge CI e link a release, sicurezza, hosting e licenza nel README.
+- MIT license.
+- `SECURITY.md` and `CONTRIBUTING.md`.
+- Always-on hosting guide for Oracle Cloud Always Free.
+- Dependabot for npm dependencies and GitHub Actions.
+- CI badge and links to releases, security, hosting and license in the README.
 
-### Modificato
+### Changed
 
-- Metadati del pacchetto pubblico: repository, homepage, bug tracker e licenza.
-- Documentazione ripulita da note personali.
-- Le release stabili non vengono più marcate come pre-release.
+- Public package metadata: repository, homepage, bug tracker and license.
+- Documentation cleaned of personal notes.
+- Stable releases are no longer marked as pre-releases.
 
 ## [0.1.0-beta.1] - 2026-12-06
 
-Prima beta.
+First beta.
 
-### Aggiunto
+### Added
 
-- Dashboard personale con attività, note, link rapidi, meteo e riepilogo email.
-- Google Calendar in sola lettura tramite indirizzo ICS segreto, con espansione delle ricorrenze.
-- Card calendario nella dashboard e sezione dedicata nelle impostazioni.
-- Riepilogo mattutino alle 07:00 Europe/Rome su Telegram e via email.
-- Sezione calendario nel riepilogo, con eventi dei prossimi giorni.
-- Promemoria Telegram per attività e scadenze.
-- Configurazione cifrata di Gmail, Telegram e Google Calendar.
-- Autenticazione a utente singolo, sessioni sicure e protezione CSRF.
-- Tema chiaro, scuro e di sistema, layout responsive e accessibilità di base.
-- Deploy Fedora con systemd e accesso remoto tramite Tailscale Serve.
-- Backup manuale di database e chiave di cifratura.
+- Personal dashboard with tasks, notes, quick links, weather and email summary.
+- Read-only Google Calendar through a secret ICS address, with recurring event expansion.
+- Calendar card in the dashboard and a dedicated section in settings.
+- Morning briefing at 07:00 Europe/Rome on Telegram and by email.
+- Calendar section in the briefing, with events for the coming days.
+- Telegram reminders for tasks and due dates.
+- Encrypted configuration for Gmail, Telegram and Google Calendar.
+- Single-user authentication, secure sessions and CSRF protection.
+- Light, dark and system themes, responsive layout and baseline accessibility.
+- Fedora deployment with systemd and remote access through Tailscale Serve.
+- Manual backup of the database and encryption key.
 
-### Sicurezza
+### Security
 
-- Aggiornato Nodemailer a `10.6.3` per correggere le vulnerabilità note della versione precedente.
-- Segreti cifrati con AES-256-GCM.
-- Cookie `Secure` dietro HTTPS.
-- Nessun corpo o allegato email viene scaricato o salvato.
-- Metadati email conservati per 7 giorni.
+- Updated Nodemailer to `10.6.3` to fix known vulnerabilities in the previous version.
+- Secrets encrypted with AES-256-GCM.
+- `Secure` cookies behind HTTPS.
+- No email body or attachment is downloaded or stored.
+- Email metadata retained for 7 days.
 
-### Limitazioni note
+### Known limitations
 
-- Un solo utente per installazione.
-- Calendario e Gmail in sola lettura.
-- Il riepilogo automatico richiede un host sempre acceso.
+- One user per installation.
+- Calendar and Gmail are read-only.
+- The automatic briefing requires an always-on host.

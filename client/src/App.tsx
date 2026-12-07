@@ -18,7 +18,7 @@ export default function App() {
       setStatus(next);
       setError(null);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Impossibile raggiungere il server');
+      setError(caught instanceof ApiError ? caught.message : 'Unable to reach the server');
     } finally {
       setLoading(false);
     }
@@ -48,10 +48,10 @@ export default function App() {
         <main className="auth-wrap">
           <div className="glass-card card-pad w-full max-w-[420px] text-center">
             <AlertCircle size={26} className="mx-auto text-[var(--danger)]" aria-hidden="true" />
-            <h1 className="mt-3 text-[18px] font-semibold">Server non raggiungibile</h1>
+            <h1 className="mt-3 text-[18px] font-semibold">Server unreachable</h1>
             <p className="mt-1 text-[13px] text-[var(--muted)]">{error}</p>
             <button type="button" className="btn btn-primary mt-4" onClick={() => void refresh()}>
-              Riprova
+              Try again
             </button>
           </div>
         </main>
@@ -68,14 +68,14 @@ export default function App() {
 
 function Splash() {
   return (
-    <main className="auth-wrap" aria-busy="true" aria-label="Caricamento Life">
+    <main className="auth-wrap" aria-busy="true" aria-label="Loading Life">
       <div className="flex flex-col items-center gap-4">
         <span className="auth-mark h-16 w-16 rounded-[20px]">
           <Sunrise size={30} strokeWidth={1.6} aria-hidden="true" />
         </span>
         <div className="flex items-center gap-2 text-[12.5px] text-[var(--muted)]">
           <Loader2 size={14} className="spin" aria-hidden="true" />
-          Caricamento…
+          Loading…
         </div>
       </div>
     </main>

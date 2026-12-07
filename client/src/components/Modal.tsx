@@ -79,7 +79,7 @@ export function Modal({ title, description, onClose, children, wide }: ModalProp
               <p id={descriptionId} className="mt-1 text-[12.5px] text-[var(--muted)]">{description}</p>
             ) : null}
           </div>
-          <button type="button" className="icon-btn -mr-1" onClick={onClose} aria-label="Chiudi" data-close>
+          <button type="button" className="icon-btn -mr-1" onClick={onClose} aria-label="Close" data-close>
             <X size={18} />
           </button>
         </div>

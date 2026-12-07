@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { PublicSettings } from '../types';
-import { formatRelative } from '../lib/format';
+import { formatRelative, setTimezone } from '../lib/format';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -34,7 +34,6 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
 
   const [gmailEmail, setGmailEmail] = useState('');
   const [gmailPassword, setGmailPassword] = useState('');
-  const [gmailArchive, setGmailArchive] = useState('');
   const [telegramToken, setTelegramToken] = useState('');
   const [telegramChat, setTelegramChat] = useState('');
   const [calendarUrl, setCalendarUrl] = useState('');
@@ -47,15 +46,15 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
     if (showSpinner) setLoading(true);
     try {
       const next = await api.settings.get();
+      setTimezone(next.timezone);
       setSettings(next);
       setGmailEmail(next.gmail.email ?? '');
-      setGmailArchive(next.gmail.archiveTo ?? '');
       setTelegramChat(next.telegram.chatId ?? '');
       setCalendarUrl('');
       setLead(String(next.reminderLeadMinutes));
       setError(null);
     } catch (caught) {
-      setError(errorMessage(caught, 'Impossibile caricare le impostazioni'));
+      setError(errorMessage(caught, 'Unable to load settings'));
     } finally {
       setLoading(false);
     }
@@ -74,7 +73,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
       await load(false);
       await onChanged();
     } catch (caught) {
-      const message = errorMessage(caught, 'Operazione non riuscita');
+      const message = errorMessage(caught, 'Operation failed');
       setError(message);
       notify(message, 'error');
     } finally {
@@ -86,32 +85,31 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
     event.preventDefault();
     if (!settings) return;
     if (!gmailEmail.trim()) {
-      setError('Inserisci l’indirizzo Gmail');
+      setError('Enter the Gmail address');
       return;
     }
     if (!settings.gmail.configured && !gmailPassword.trim()) {
-      setError('Inserisci la password applicativa Gmail');
+      setError('Enter the Gmail app password');
       return;
     }
     await run('gmail', async () => {
       await api.settings.saveGmail({
         email: gmailEmail.trim(),
         appPassword: gmailPassword.trim() || undefined,
-        archiveTo: gmailArchive.trim(),
       });
       setGmailPassword('');
-    }, 'Gmail salvato');
+    }, 'Gmail saved');
   }
 
   async function saveTelegram(event: FormEvent) {
     event.preventDefault();
     if (!settings) return;
     if (!telegramChat.trim()) {
-      setError('Inserisci il chat ID Telegram');
+      setError('Enter the Telegram chat ID');
       return;
     }
     if (!settings.telegram.configured && !telegramToken.trim()) {
-      setError('Inserisci il token del bot Telegram');
+      setError('Enter the Telegram bot token');
       return;
     }
     await run('telegram', async () => {
@@ -120,19 +118,19 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
         chatId: telegramChat.trim(),
       });
       setTelegramToken('');
-    }, 'Telegram salvato');
+    }, 'Telegram saved');
   }
 
   async function saveCalendar(event: FormEvent) {
     event.preventDefault();
     if (!calendarUrl.trim()) {
-      setError('Incolla l’indirizzo ICS segreto di Google Calendar');
+      setError('Paste the secret Google Calendar ICS URL');
       return;
     }
     await run('calendar', async () => {
       await api.settings.saveCalendar(calendarUrl.trim());
       setCalendarUrl('');
-    }, 'Calendario salvato');
+    }, 'Calendar saved');
   }
 
   async function syncCalendarNow() {
@@ -140,11 +138,11 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
     setError(null);
     try {
       const snapshot = await api.calendar.sync();
-      notify(`Calendario aggiornato: ${snapshot.events.length} impegni`, 'success');
+      notify(`Calendar refreshed: ${snapshot.events.length} events`, 'success');
       await load(false);
       await onChanged();
     } catch (caught) {
-      const message = errorMessage(caught, 'Calendario non aggiornato');
+      const message = errorMessage(caught, 'Calendar not refreshed');
       setError(message);
       notify(message, 'error');
       await load(false);
@@ -157,17 +155,17 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
     event.preventDefault();
     await run('reminder', async () => {
       await api.settings.setReminderLead(Number(lead));
-    }, 'Anticipo promemoria aggiornato');
+    }, 'Reminder lead time updated');
   }
 
   async function changePassword(event: FormEvent) {
     event.preventDefault();
     if (newPassword.length < 8) {
-      setError('La nuova password deve avere almeno 8 caratteri');
+      setError('New password must be at least 8 characters');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Le due nuove password non coincidono');
+      setError('New passwords do not match');
       return;
     }
     await run('password', async () => {
@@ -175,18 +173,18 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    }, 'Password aggiornata');
+    }, 'Password updated');
   }
 
   async function toggleSummary(enabled: boolean) {
     await run('summary', async () => {
       await api.settings.setSummaryEnabled(enabled);
-    }, enabled ? 'Riepilogo attivato' : 'Riepilogo disattivato');
+    }, enabled ? 'Briefing enabled' : 'Briefing disabled');
   }
 
   async function updateLocation() {
     if (!navigator.geolocation) {
-      notify('Geolocalizzazione non disponibile', 'error');
+      notify('Geolocation unavailable', 'error');
       return;
     }
     setSaving('location');
@@ -196,16 +194,16 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
           await api.weather.setLocation(position.coords.latitude, position.coords.longitude);
           await load(false);
           await onChanged();
-          notify('Posizione aggiornata', 'success');
+          notify('Location updated', 'success');
         } catch (caught) {
-          notify(errorMessage(caught, 'Posizione non salvata'), 'error');
+          notify(errorMessage(caught, 'Location not saved'), 'error');
         } finally {
           setSaving(null);
         }
       },
       () => {
         setSaving(null);
-        notify('Impossibile ottenere la posizione', 'error');
+        notify('Unable to get your location', 'error');
       },
       { enableHighAccuracy: false, timeout: 12_000, maximumAge: 10 * 60 * 1000 },
     );
@@ -213,20 +211,20 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
 
   return (
     <Modal
-      title="Impostazioni"
-      description="Collegamenti, promemoria e sicurezza. I segreti sono cifrati nel database locale."
+      title="Settings"
+      description="Connections, reminders and security. Secrets are encrypted in the local database."
       onClose={onClose}
       wide
     >
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-[var(--muted)]">
           <Loader2 size={17} className="spin" aria-hidden="true" />
-          Caricamento impostazioni…
+          Loading settings…
         </div>
       ) : !settings ? (
         <div className="py-8 text-center">
-          <p className="text-[13px] text-[var(--danger)]">{error ?? 'Impostazioni non disponibili'}</p>
-          <button type="button" className="btn btn-secondary mt-3" onClick={() => void load()}>Riprova</button>
+          <p className="text-[13px] text-[var(--danger)]">{error ?? 'Settings unavailable'}</p>
+          <button type="button" className="btn btn-secondary mt-3" onClick={() => void load()}>Try again</button>
         </div>
       ) : (
         <div className="grid gap-6">
@@ -243,62 +241,42 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                 <h3 id="settings-gmail" className="m-0 text-[14px] font-semibold">Gmail</h3>
               </div>
               <span className={`pill ${settings.gmail.configured ? 'pill-success' : 'pill-neutral'}`}>
-                {settings.gmail.configured ? 'Collegato' : 'Non collegato'}
+                {settings.gmail.configured ? 'Connected' : 'Not connected'}
               </span>
             </div>
             <p className="mb-3 text-[11.5px] leading-relaxed text-[var(--muted)]">
-              Serve una password applicativa Google (16 caratteri). Life legge solo metadati e flag via IMAP;
-              non scarica né salva il corpo delle email. La stessa password viene usata per inviare il riepilogo.
+              A Google app password is required (16 characters). Life reads only metadata and flags over IMAP;
+              it does not download or store email bodies and never sends email.
             </p>
             <form onSubmit={saveGmail} className="grid gap-2.5">
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <label className="field">
-                  <span className="label">Indirizzo Gmail</span>
+                  <span className="label">Gmail address</span>
                   <input
                     className="input"
                     type="email"
                     value={gmailEmail}
                     onChange={event => setGmailEmail(event.target.value)}
-                    placeholder="nome@gmail.com"
+                    placeholder="name@gmail.com"
                     required
                   />
                 </label>
                 <label className="field">
-                  <span className="label">Password applicativa</span>
+                  <span className="label">App password</span>
                   <input
                     className="input"
                     type="password"
                     value={gmailPassword}
                     onChange={event => setGmailPassword(event.target.value)}
-                    placeholder={settings.gmail.configured ? 'Lascia vuoto per non cambiarla' : '16 caratteri'}
+                    placeholder={settings.gmail.configured ? 'Leave blank to keep it' : '16 characters'}
                     autoComplete="new-password"
                   />
                 </label>
               </div>
-              <label className="field">
-                <span className="label">Copia archivio riepilogo</span>
-                <input
-                  className="input"
-                  type="email"
-                  value={gmailArchive}
-                  onChange={event => setGmailArchive(event.target.value)}
-                  placeholder={gmailEmail || 'Stessa casella se vuoto'}
-                />
-                <span className="field-hint">Destinatario della copia email del riepilogo mattutino.</span>
-              </label>
               <div className="mt-1 flex flex-wrap gap-2">
                 <button type="submit" className="btn btn-primary" disabled={saving === 'gmail'}>
                   {saving === 'gmail' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : null}
-                  Salva Gmail
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={!settings.gmail.configured || saving === 'test-gmail'}
-                  onClick={() => void run('test-gmail', async () => { await api.settings.testGmail(); }, 'Email di prova inviata')}
-                >
-                  {saving === 'test-gmail' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />}
-                  Invia prova
+                  Save Gmail
                 </button>
                 {settings.gmail.configured ? (
                   <button
@@ -306,12 +284,12 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                     className="btn btn-danger"
                     disabled={saving === 'clear-gmail'}
                     onClick={() => {
-                      if (!window.confirm('Scollegare Gmail? I metadati in cache verranno rimossi.')) return;
-                      void run('clear-gmail', async () => { await api.settings.clearGmail(); }, 'Gmail scollegato');
+                      if (!window.confirm('Disconnect Gmail? Cached metadata will be removed.')) return;
+                      void run('clear-gmail', async () => { await api.settings.clearGmail(); }, 'Gmail disconnected');
                     }}
                   >
                     <Trash2 size={14} aria-hidden="true" />
-                    Scollega
+                    Disconnect
                   </button>
                 ) : null}
               </div>
@@ -325,22 +303,22 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                 <h3 id="settings-telegram" className="m-0 text-[14px] font-semibold">Telegram</h3>
               </div>
               <span className={`pill ${settings.telegram.configured ? 'pill-success' : 'pill-neutral'}`}>
-                {settings.telegram.configured ? 'Collegato' : 'Non collegato'}
+                {settings.telegram.configured ? 'Connected' : 'Not connected'}
               </span>
             </div>
             <p className="mb-3 text-[11.5px] leading-relaxed text-[var(--muted)]">
-              Crea un bot con @BotFather, avvialo e recupera il chat ID. Telegram riceve il riepilogo e i promemoria delle attività.
+              Create a bot with @BotFather, start it and get the chat ID. Telegram receives the briefing and task reminders.
             </p>
             <form onSubmit={saveTelegram} className="grid gap-2.5">
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <label className="field">
-                  <span className="label">Token del bot</span>
+                  <span className="label">Bot token</span>
                   <input
                     className="input"
                     type="password"
                     value={telegramToken}
                     onChange={event => setTelegramToken(event.target.value)}
-                    placeholder={settings.telegram.configured ? 'Lascia vuoto per non cambiarlo' : '123456:ABC…'}
+                    placeholder={settings.telegram.configured ? 'Leave blank to keep it' : '123456:ABC…'}
                     autoComplete="new-password"
                   />
                 </label>
@@ -358,16 +336,16 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
               <div className="mt-1 flex flex-wrap gap-2">
                 <button type="submit" className="btn btn-primary" disabled={saving === 'telegram'}>
                   {saving === 'telegram' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : null}
-                  Salva Telegram
+                  Save Telegram
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
                   disabled={!settings.telegram.configured || saving === 'test-telegram'}
-                  onClick={() => void run('test-telegram', async () => { await api.settings.testTelegram(); }, 'Messaggio di prova inviato')}
+                  onClick={() => void run('test-telegram', async () => { await api.settings.testTelegram(); }, 'Test message sent')}
                 >
                   {saving === 'test-telegram' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />}
-                  Invia prova
+                  Send test
                 </button>
                 {settings.telegram.configured ? (
                   <button
@@ -375,12 +353,12 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                     className="btn btn-danger"
                     disabled={saving === 'clear-telegram'}
                     onClick={() => {
-                      if (!window.confirm('Scollegare Telegram?')) return;
-                      void run('clear-telegram', async () => { await api.settings.clearTelegram(); }, 'Telegram scollegato');
+                      if (!window.confirm('Disconnect Telegram?')) return;
+                      void run('clear-telegram', async () => { await api.settings.clearTelegram(); }, 'Telegram disconnected');
                     }}
                   >
                     <Trash2 size={14} aria-hidden="true" />
-                    Scollega
+                    Disconnect
                   </button>
                 ) : null}
               </div>
@@ -394,40 +372,39 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                 <h3 id="settings-calendar" className="m-0 text-[14px] font-semibold">Google Calendar</h3>
               </div>
               <span className={`pill ${settings.calendar.configured ? 'pill-success' : 'pill-neutral'}`}>
-                {settings.calendar.configured ? 'Collegato' : 'Non collegato'}
+                {settings.calendar.configured ? 'Connected' : 'Not connected'}
               </span>
             </div>
             <p className="mb-3 text-[11.5px] leading-relaxed text-[var(--muted)]">
-              In Google Calendar apri Impostazioni → Integrazione calendario e copia l’indirizzo segreto
-              nel formato iCal. Life lo legge in sola lettura, include gli eventi ricorrenti e conserva
-              l’indirizzo cifrato.
+              In Google Calendar open Settings → Calendar integration and copy the secret iCal address.
+              Life reads it read-only, includes recurring events and stores the URL encrypted.
             </p>
             {settings.calendar.lastSyncAt || settings.calendar.lastError ? (
               <p className="mb-3 mt-0 text-[11.5px] text-[var(--muted)]">
                 {settings.calendar.lastError
                   ? `⚠️ ${settings.calendar.lastError}`
-                  : `Ultimo aggiornamento ${formatRelative(settings.calendar.lastSyncAt)} · ${settings.calendar.eventCount} impegni`}
+                  : `Last refreshed ${formatRelative(settings.calendar.lastSyncAt)} · ${settings.calendar.eventCount} events`}
               </p>
             ) : null}
             <form onSubmit={saveCalendar} className="grid gap-2.5">
               <label className="field">
-                <span className="label">Indirizzo ICS segreto</span>
+                <span className="label">Secret ICS URL</span>
                 <input
                   className="input"
                   type="password"
                   value={calendarUrl}
                   onChange={event => setCalendarUrl(event.target.value)}
                   placeholder={settings.calendar.configured
-                    ? 'Incolla un nuovo indirizzo per sostituirlo'
+                    ? 'Paste a new URL to replace it'
                     : 'https://calendar.google.com/calendar/ical/…/basic.ics'}
                   autoComplete="new-password"
                 />
-                <span className="field-hint">L’indirizzo non viene mai mostrato dopo il salvataggio.</span>
+                <span className="field-hint">The URL is never shown again after saving.</span>
               </label>
               <div className="mt-1 flex flex-wrap gap-2">
                 <button type="submit" className="btn btn-primary" disabled={saving === 'calendar' || !calendarUrl.trim()}>
                   {saving === 'calendar' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : null}
-                  Salva calendario
+                  Save calendar
                 </button>
                 <button
                   type="button"
@@ -436,7 +413,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                   onClick={() => void syncCalendarNow()}
                 >
                   {saving === 'calendar-sync' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : null}
-                  Sincronizza ora
+                  Sync now
                 </button>
                 {settings.calendar.configured ? (
                   <button
@@ -444,12 +421,12 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                     className="btn btn-danger"
                     disabled={saving === 'clear-calendar'}
                     onClick={() => {
-                      if (!window.confirm('Scollegare il calendario?')) return;
-                      void run('clear-calendar', async () => { await api.settings.clearCalendar(); }, 'Calendario scollegato');
+                      if (!window.confirm('Disconnect the calendar?')) return;
+                      void run('clear-calendar', async () => { await api.settings.clearCalendar(); }, 'Calendar disconnected');
                     }}
                   >
                     <Trash2 size={14} aria-hidden="true" />
-                    Scollega
+                    Disconnect
                   </button>
                 ) : null}
               </div>
@@ -459,32 +436,32 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
           <section className="border-t border-[var(--line)] pt-5" aria-labelledby="settings-reminders">
             <div className="mb-3 flex items-center gap-2">
               <Bell size={17} className="text-[var(--muted)]" aria-hidden="true" />
-              <h3 id="settings-reminders" className="m-0 text-[14px] font-semibold">Promemoria e riepilogo</h3>
+              <h3 id="settings-reminders" className="m-0 text-[14px] font-semibold">Reminders and briefing</h3>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <form onSubmit={saveReminder} className="grid gap-2.5">
                 <label className="field">
-                  <span className="label">Anticipo predefinito</span>
+                  <span className="label">Default lead time</span>
                   <select className="select" value={lead} onChange={event => setLead(event.target.value)}>
-                    <option value="0">Alla scadenza</option>
-                    <option value="15">15 minuti prima</option>
-                    <option value="30">30 minuti prima</option>
-                    <option value="60">1 ora prima</option>
-                    <option value="120">2 ore prima</option>
-                    <option value="1440">1 giorno prima</option>
-                    <option value="2880">2 giorni prima</option>
+                    <option value="0">At due time</option>
+                    <option value="15">15 minutes before</option>
+                    <option value="30">30 minutes before</option>
+                    <option value="60">1 hour before</option>
+                    <option value="120">2 hours before</option>
+                    <option value="1440">1 day before</option>
+                    <option value="2880">2 days before</option>
                   </select>
-                  <span className="field-hint">Usato quando l’attività non ha un anticipo specifico.</span>
+                  <span className="field-hint">Used when a task has no specific lead time.</span>
                 </label>
                 <button type="submit" className="btn btn-secondary justify-self-start" disabled={saving === 'reminder'}>
                   {saving === 'reminder' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : null}
-                  Salva anticipo
+                  Save lead time
                 </button>
               </form>
               <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-3">
-                <p className="m-0 text-[12.5px] font-semibold">Riepilogo mattutino</p>
+                <p className="m-0 text-[12.5px] font-semibold">Morning briefing</p>
                 <p className="m-0 mt-1 text-[11.5px] leading-relaxed text-[var(--muted)]">
-                  Ogni giorno alle 07:00 (Europe/Rome), su Telegram e via email.
+                  Every day at {settings.summaryTime} ({settings.timezone}), via Telegram.
                 </p>
                 <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-[12.5px]">
                   <input
@@ -494,7 +471,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                     onChange={event => void toggleSummary(event.target.checked)}
                     disabled={saving === 'summary'}
                   />
-                  {settings.summaryEnabled ? 'Attivo' : 'Disattivato'}
+                  {settings.summaryEnabled ? 'Enabled' : 'Disabled'}
                 </label>
               </div>
             </div>
@@ -503,31 +480,31 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
           <section className="border-t border-[var(--line)] pt-5" aria-labelledby="settings-location">
             <div className="mb-3 flex items-center gap-2">
               <MapPin size={17} className="text-[var(--muted)]" aria-hidden="true" />
-              <h3 id="settings-location" className="m-0 text-[14px] font-semibold">Posizione meteo</h3>
+              <h3 id="settings-location" className="m-0 text-[14px] font-semibold">Weather location</h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className={`pill ${settings.location.fresh ? 'pill-success' : 'pill-neutral'}`}>
                 {settings.location.configured
-                  ? settings.location.fresh ? 'Posizione recente' : 'Posizione da aggiornare'
-                  : 'Nessuna posizione'}
+                  ? settings.location.fresh ? 'Recent location' : 'Location needs refresh'
+                  : 'No location'}
               </span>
               <button type="button" className="btn btn-secondary" onClick={updateLocation} disabled={saving === 'location'}>
                 {saving === 'location' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
-                {settings.location.configured ? 'Aggiorna posizione' : 'Attiva posizione'}
+                {settings.location.configured ? 'Refresh location' : 'Enable location'}
               </button>
               {settings.location.configured ? (
                 <button
                   type="button"
                   className="btn btn-ghost"
                   disabled={saving === 'clear-location'}
-                  onClick={() => void run('clear-location', async () => { await api.weather.clearLocation(); }, 'Posizione rimossa')}
+                  onClick={() => void run('clear-location', async () => { await api.weather.clearLocation(); }, 'Location removed')}
                 >
-                  Rimuovi
+                  Remove
                 </button>
               ) : null}
             </div>
             <p className="mt-2 text-[11px] text-[var(--muted)]">
-              La posizione viene conservata per massimo 7 giorni e usata solo per Open-Meteo.
+              Location is kept for up to 7 days and used only for Open-Meteo.
             </p>
           </section>
 
@@ -538,7 +515,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
             </div>
             <form onSubmit={changePassword} className="grid gap-2.5 sm:grid-cols-3">
               <label className="field">
-                <span className="label">Attuale</span>
+                <span className="label">Current</span>
                 <input
                   className="input"
                   type="password"
@@ -549,7 +526,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                 />
               </label>
               <label className="field">
-                <span className="label">Nuova</span>
+                <span className="label">New</span>
                 <input
                   className="input"
                   type="password"
@@ -561,7 +538,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
                 />
               </label>
               <label className="field">
-                <span className="label">Conferma</span>
+                <span className="label">Confirm</span>
                 <input
                   className="input"
                   type="password"
@@ -575,7 +552,7 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
               <div className="sm:col-span-3">
                 <button type="submit" className="btn btn-primary" disabled={saving === 'password'}>
                   {saving === 'password' ? <Loader2 size={14} className="spin" aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}
-                  Aggiorna password
+                  Update password
                 </button>
               </div>
             </form>
@@ -583,8 +560,8 @@ export function SettingsDialog({ onClose, onChanged }: SettingsDialogProps) {
 
           <div className="border-t border-[var(--line)] pt-4">
             <p className="m-0 text-[10.5px] leading-relaxed text-[var(--muted)]">
-              Conservazione: metadati email 7 giorni, log 14 giorni, posizione 7 giorni. Attività e note restano
-              finché non le elimini. I segreti sono cifrati con AES-256-GCM.
+              Retention: email metadata 7 days, logs 14 days, location 7 days. Tasks and notes remain
+              until you delete them. Secrets are encrypted with AES-256-GCM.
             </p>
             <p className="m-0 mt-2 text-[10.5px] font-medium text-[var(--muted)]">Life v{settings.version}</p>
           </div>

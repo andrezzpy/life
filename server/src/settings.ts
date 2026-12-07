@@ -5,7 +5,6 @@ import { deleteSetting, getSetting, setSetting, settingNumber } from './db.js';
 export const SETTING_KEYS = {
   gmailEmail: 'gmail_email',
   gmailAppPassword: 'gmail_app_password',
-  emailArchiveTo: 'email_archive_to',
   telegramBotToken: 'telegram_bot_token',
   telegramChatId: 'telegram_chat_id',
   reminderLeadMinutes: 'reminder_lead_minutes',
@@ -22,7 +21,6 @@ export const SETTING_KEYS = {
 export interface GmailConfig {
   email: string;
   appPassword: string;
-  archiveTo: string;
 }
 
 export interface TelegramConfig {
@@ -77,27 +75,24 @@ export function getGmailConfig(db: Db): GmailConfig | null {
   return {
     email,
     appPassword: appPassword.replace(/\s+/g, ''),
-    archiveTo: getSetting(db, SETTING_KEYS.emailArchiveTo) || email,
   };
 }
 
 export function saveGmailConfig(
   db: Db,
-  input: { email: string; appPassword?: string; archiveTo?: string },
+  input: { email: string; appPassword?: string },
 ): void {
   setSetting(db, SETTING_KEYS.gmailEmail, input.email.trim().toLowerCase());
   if (input.appPassword && input.appPassword.trim()) {
     setSecret(db, SETTING_KEYS.gmailAppPassword, input.appPassword.replace(/\s+/g, ''));
   }
-  if (input.archiveTo !== undefined) {
-    setSetting(db, SETTING_KEYS.emailArchiveTo, input.archiveTo.trim());
-  }
+  deleteSetting(db, 'email_archive_to');
 }
 
 export function clearGmailConfig(db: Db): void {
   deleteSetting(db, SETTING_KEYS.gmailEmail);
   deleteSetting(db, SETTING_KEYS.gmailAppPassword);
-  deleteSetting(db, SETTING_KEYS.emailArchiveTo);
+  deleteSetting(db, 'email_archive_to');
   deleteSetting(db, SETTING_KEYS.emailSync);
   db.prepare('DELETE FROM email_cache').run();
 }

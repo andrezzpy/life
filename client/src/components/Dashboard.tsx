@@ -23,6 +23,7 @@ import {
   formatWeekday,
   greeting,
   priorityLabel,
+  setTimezone,
 } from '../lib/format';
 import { useTheme } from '../lib/theme';
 import { useToast } from './Toast';
@@ -69,6 +70,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
     if (!silent) setLoading(true);
     try {
       const next = await api.dashboard.get();
+      setTimezone(next.timezone);
       setData(next);
       setError(null);
     } catch (caught) {
@@ -76,7 +78,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
         onSessionExpired();
         return;
       }
-      setError(caught instanceof ApiError ? caught.message : 'Impossibile caricare la dashboard');
+      setError(caught instanceof ApiError ? caught.message : 'Unable to load the dashboard');
     } finally {
       setLoading(false);
     }
@@ -99,9 +101,9 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
       await api.tasks.create({ title });
       setQuick('');
       await refresh();
-      notify('Attività aggiunta', 'success');
+      notify('Task added', 'success');
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Attività non aggiunta', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Task not added', 'error');
     } finally {
       setQuickBusy(false);
     }
@@ -117,18 +119,18 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
       await api.tasks.toggle(task.id);
       await refresh();
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Attività non aggiornata', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Task not updated', 'error');
     }
   }
 
   async function deleteTask(task: Task) {
-    if (!window.confirm(`Eliminare “${task.title}”?`)) return;
+    if (!window.confirm(`Delete “${task.title}”?`)) return;
     try {
       await api.tasks.remove(task.id);
       await refresh();
-      notify('Attività eliminata', 'success');
+      notify('Task deleted', 'success');
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Attività non eliminata', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Task not deleted', 'error');
     }
   }
 
@@ -148,9 +150,9 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
       <main className="auth-wrap">
         <div className="glass-card card-pad w-full max-w-[420px] text-center">
           <AlertCircle size={26} className="mx-auto text-[var(--danger)]" aria-hidden="true" />
-          <h1 className="mt-3 text-[18px] font-semibold">Dashboard non disponibile</h1>
-          <p className="mt-1 text-[13px] text-[var(--muted)]">{error ?? 'Errore sconosciuto'}</p>
-          <button type="button" className="btn btn-primary mt-4" onClick={() => void load()}>Riprova</button>
+          <h1 className="mt-3 text-[18px] font-semibold">Dashboard unavailable</h1>
+          <p className="mt-1 text-[13px] text-[var(--muted)]">{error ?? 'Unknown error'}</p>
+          <button type="button" className="btn btn-primary mt-4" onClick={() => void load()}>Try again</button>
         </div>
       </main>
     );
@@ -176,7 +178,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
 
   return (
     <div className="app-shell">
-      <a href="#main" className="skip-link">Vai al contenuto</a>
+      <a href="#main" className="skip-link">Skip to content</a>
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="auth-mark h-11 w-11 rounded-[14px]">
@@ -184,7 +186,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
           </span>
           <div>
             <p className="m-0 text-[16px] font-semibold tracking-[-0.02em]">Life</p>
-            <p className="m-0 text-[11.5px] text-[var(--muted)]">Il suo assistente personale</p>
+            <p className="m-0 text-[11.5px] text-[var(--muted)]">Your personal assistant</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -192,15 +194,15 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
             type="button"
             className="icon-btn"
             onClick={cycle}
-            aria-label={`Tema: ${theme === 'light' ? 'chiaro' : theme === 'dark' ? 'scuro' : 'sistema'}. Cambia tema`}
-            title={`Tema: ${theme}`}
+            aria-label={`Theme: ${theme === 'light' ? 'light' : theme === 'dark' ? 'dark' : 'system'}. Change theme`}
+            title={`Theme: ${theme}`}
           >
             {theme === 'light' ? <Sun size={17} /> : theme === 'dark' ? <Moon size={17} /> : <Monitor size={17} />}
           </button>
-          <button type="button" className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Apri impostazioni" title="Impostazioni">
+          <button type="button" className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Open settings" title="Settings">
             <Settings size={17} />
           </button>
-          <button type="button" className="icon-btn" onClick={logout} aria-label="Esci" title="Esci">
+          <button type="button" className="icon-btn" onClick={logout} aria-label="Sign out" title="Sign out">
             <LogOut size={17} />
           </button>
         </div>
@@ -210,35 +212,35 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
         <section className="summary-band glass-card card-pad mb-4" aria-labelledby="day-title">
           <div className="relative z-10 flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="eyebrow">Oggi</p>
+              <p className="eyebrow">Today</p>
               <h1 id="day-title" className="mb-1 mt-1.5 text-[clamp(25px,4vw,34px)] font-semibold leading-[1.05] tracking-[-0.045em]">
-                {greeting()}, signore.
+                {greeting()}, sir.
               </h1>
               <p className="m-0 text-[13px] text-[var(--muted)]">{data.date} · {data.time}</p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-xl bg-[var(--panel-strong)] px-3 py-2.5 shadow-[var(--shadow-soft)]">
                 <p className="m-0 text-[18px] font-semibold leading-none">{openTasks.length}</p>
-                <p className="mt-1 text-[10.5px] text-[var(--muted)]">attività aperte</p>
+                <p className="mt-1 text-[10.5px] text-[var(--muted)]">open tasks</p>
               </div>
               <div className="rounded-xl bg-[var(--danger-soft)] px-3 py-2.5">
                 <p className="m-0 text-[18px] font-semibold leading-none text-[var(--danger)]">{overdueCount}</p>
-                <p className="mt-1 text-[10.5px] text-[var(--muted)]">scadute</p>
+                <p className="mt-1 text-[10.5px] text-[var(--muted)]">overdue</p>
               </div>
               <div className="rounded-xl bg-[var(--accent-soft)] px-3 py-2.5">
                 <p className="m-0 text-[18px] font-semibold leading-none text-[var(--accent)]">{todayCount}</p>
-                <p className="mt-1 text-[10.5px] text-[var(--muted)]">oggi</p>
+                <p className="mt-1 text-[10.5px] text-[var(--muted)]">today</p>
               </div>
               <div className="rounded-xl bg-[var(--panel-strong)] px-3 py-2.5 shadow-[var(--shadow-soft)]">
                 <p className="m-0 text-[18px] font-semibold leading-none">{unread}</p>
-                <p className="mt-1 text-[10.5px] text-[var(--muted)]">email da gestire</p>
+                <p className="mt-1 text-[10.5px] text-[var(--muted)]">email to handle</p>
               </div>
             </div>
           </div>
           <p className="relative z-10 mb-0 mt-4 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
             <Sunrise size={13} aria-hidden="true" />
-            Prossimo riepilogo {formatWeekday(nextSummary)} alle {formatTime(nextSummary)}
-            {data.summary.enabled ? '' : ' · automatico disattivato'}
+            Next briefing {formatWeekday(nextSummary)} at {formatTime(nextSummary)}
+            {data.summary.enabled ? '' : ' · automatic delivery off'}
           </p>
         </section>
 
@@ -246,7 +248,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--danger-soft)] bg-[var(--danger-soft)] px-3 py-2.5 text-[12.5px] text-[var(--danger)]" role="alert">
             <AlertCircle size={15} aria-hidden="true" />
             {error}
-            <button type="button" className="ml-auto font-semibold underline" onClick={() => void load()}>Riprova</button>
+            <button type="button" className="ml-auto font-semibold underline" onClick={() => void load()}>Try again</button>
           </div>
         ) : null}
 
@@ -259,7 +261,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
                     <CalendarDays size={17} aria-hidden="true" />
                     Agenda
                   </h2>
-                  <p className="mb-0 mt-1 text-[11.5px] text-[var(--muted)]">Scadenze di oggi e prossime attività</p>
+                  <p className="mb-0 mt-1 text-[11.5px] text-[var(--muted)]">Today's deadlines and upcoming tasks</p>
                 </div>
               </div>
 
@@ -268,31 +270,31 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
                   className="input min-w-[180px] flex-1"
                   value={quick}
                   onChange={event => setQuick(event.target.value)}
-                  placeholder="Aggiungi un’attività e premi Invio"
-                  aria-label="Titolo nuova attività"
+                  placeholder="Add a task and press Enter"
+                  aria-label="New task title"
                   maxLength={200}
                 />
                 <button type="submit" className="btn btn-primary" disabled={quickBusy || !quick.trim()}>
                   {quickBusy ? <Loader2 size={15} className="spin" aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-                  Aggiungi
+                  Add
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
                   onClick={openDetails}
                   disabled={!quick.trim()}
-                  title="Aggiungi con scadenza, priorità e note"
+                  title="Add with due date, priority and notes"
                 >
-                  Dettagli
+                  Details
                 </button>
               </form>
 
               <div className="mt-5">
-                <p className="eyebrow mb-2">Oggi</p>
+                <p className="eyebrow mb-2">Today</p>
                 {todayTasks.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[var(--line-strong)] px-4 py-5 text-center">
-                    <p className="m-0 text-[13px] font-medium">Nessuna scadenza per oggi.</p>
-                    <p className="m-0 mt-1 text-[11.5px] text-[var(--muted)]">Aggiungi un’attività o controlla gli impegni nel calendario.</p>
+                    <p className="m-0 text-[13px] font-medium">Nothing due today.</p>
+                    <p className="m-0 mt-1 text-[11.5px] text-[var(--muted)]">Add a task or check your calendar.</p>
                   </div>
                 ) : (
                   <div className="timeline">
@@ -304,7 +306,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
                           aria-hidden="true"
                         />
                         <span className={`timeline-time ${task.overdue ? 'text-[var(--danger)]' : ''}`}>
-                          {task.overdue ? 'Scaduto' : formatTime(task.dueAt)}
+                          {task.overdue ? 'Overdue' : formatTime(task.dueAt)}
                         </span>
                         <div className="timeline-body flex items-start gap-2">
                           <button
@@ -323,7 +325,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
                             type="button"
                             className="task-check"
                             onClick={() => void toggleTask(task)}
-                            aria-label={`Completa ${task.title}`}
+                            aria-label={`Complete ${task.title}`}
                           >
                             <Check size={13} strokeWidth={3} aria-hidden="true" />
                           </button>
@@ -335,9 +337,9 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
               </div>
 
               <div className="mt-5 border-t border-[var(--line)] pt-4">
-                <p className="eyebrow mb-1">Prossime</p>
+                <p className="eyebrow mb-1">Upcoming</p>
                 {upcomingTasks.length === 0 && noDateTasks.length === 0 ? (
-                  <p className="m-0 py-2 text-[12.5px] text-[var(--muted)]">Nessuna attività in programma.</p>
+                  <p className="m-0 py-2 text-[12.5px] text-[var(--muted)]">No scheduled tasks.</p>
                 ) : (
                   <>
                     {upcomingTasks.map(task => (
@@ -351,7 +353,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
                     ))}
                     {noDateTasks.length > 0 ? (
                       <>
-                        <p className="mb-1 mt-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Senza data</p>
+                        <p className="mb-1 mt-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">No date</p>
                         {noDateTasks.map(task => (
                           <TaskRow
                             key={task.id}
@@ -376,7 +378,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
                     aria-expanded={showDone}
                   >
                     {showDone ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
-                    Completate ({doneTasks.length})
+                    Completed ({doneTasks.length})
                   </button>
                   {showDone ? (
                     <div className="mt-1">
@@ -406,12 +408,12 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
               <div className="card-header">
                 <h2 id="priorities-title" className="card-title">
                   <ListTodo size={17} aria-hidden="true" />
-                  Priorità
+                  Priorities
                 </h2>
                 <span className="pill pill-neutral">Top 3</span>
               </div>
               {priorities.length === 0 ? (
-                <p className="m-0 py-2 text-[12.5px] text-[var(--muted)]">Nessuna attività aperta. Goditi la calma.</p>
+                <p className="m-0 py-2 text-[12.5px] text-[var(--muted)]">No open tasks. Enjoy the calm.</p>
               ) : (
                 <div className="grid gap-1.5">
                   {priorities.map((task, index) => (
@@ -471,7 +473,7 @@ export function Dashboard({ onLoggedOut, onSessionExpired }: DashboardProps) {
 
 function DashboardSkeleton() {
   return (
-    <div className="app-shell" aria-busy="true" aria-label="Caricamento dashboard">
+    <div className="app-shell" aria-busy="true" aria-label="Loading dashboard">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="skeleton h-11 w-11 rounded-[14px]" />

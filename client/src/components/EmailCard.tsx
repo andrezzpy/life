@@ -21,9 +21,9 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
     try {
       const next = await api.email.sync();
       onChange(next);
-      notify('Posta aggiornata', 'success');
+      notify('Mail refreshed', 'success');
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Sincronizzazione non riuscita', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Sync failed', 'error');
     } finally {
       setBusy(false);
     }
@@ -34,7 +34,7 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
       <div className="card-header">
         <h2 id="email-title" className="card-title">
           <Inbox size={17} aria-hidden="true" />
-          Posta
+          Mail
         </h2>
         {snapshot.configured ? (
           <button
@@ -42,8 +42,8 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
             className="icon-btn h-8 w-8"
             onClick={sync}
             disabled={busy}
-            aria-label="Sincronizza Gmail"
-            title="Sincronizza Gmail"
+            aria-label="Sync Gmail"
+            title="Sync Gmail"
           >
             {busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
           </button>
@@ -53,11 +53,11 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
       {!snapshot.configured ? (
         <div className="py-2">
           <p className="m-0 text-[13px] leading-relaxed text-[var(--muted)]">
-            Collega Gmail per vedere solo i conteggi e i metadati essenziali. Nessun contenuto delle email viene salvato.
+            Connect Gmail to see only counts and essential metadata. No email content is stored.
           </p>
           <button type="button" className="btn btn-secondary mt-3" onClick={onOpenSettings}>
             <Settings size={14} aria-hidden="true" />
-            Collega Gmail
+            Connect Gmail
           </button>
         </div>
       ) : (
@@ -65,15 +65,15 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-[var(--accent-soft)] px-2.5 py-2">
               <p className="m-0 text-[19px] font-semibold leading-none text-[var(--accent)]">{counts.schoolUnseen}</p>
-              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">scuola</p>
+              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">school</p>
             </div>
             <div className="rounded-xl bg-[var(--danger-soft)] px-2.5 py-2">
               <p className="m-0 text-[19px] font-semibold leading-none text-[var(--danger)]">{counts.importantUnseen}</p>
-              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">importanti</p>
+              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">important</p>
             </div>
             <div className="rounded-xl bg-[rgba(120,120,128,0.1)] px-2.5 py-2">
               <p className="m-0 text-[19px] font-semibold leading-none text-[var(--text-soft)]">{counts.focusUnseen}</p>
-              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">da gestire</p>
+              <p className="mt-1 text-[10.5px] font-medium text-[var(--muted)]">to handle</p>
             </div>
           </div>
 
@@ -86,19 +86,19 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
           <div className="mt-2">
             {snapshot.messages.length === 0 ? (
               <p className="m-0 py-3 text-[12.5px] text-[var(--muted)]">
-                Nessuna comunicazione da gestire, signore. Tocca sincronizza per aggiornare.
+                No messages need your attention, sir. Tap sync to refresh.
               </p>
             ) : (
               snapshot.messages.slice(0, 5).map(message => (
                 <div key={message.id} className="email-row">
                   {!message.seen
-                    ? <span className="email-dot" role="img" aria-label="Non letta" />
+                    ? <span className="email-dot" role="img" aria-label="Unread" />
                     : <span className="mt-[9px] h-[7px] w-[7px] shrink-0" aria-hidden="true" />}
                   <div className="min-w-0 flex-1">
                     <p className="email-subject">{message.subject}</p>
                     <p className="email-meta">
                       {senderLabel(message)} · {formatRelative(message.sentAt)}
-                      {message.school ? ' · scuola' : message.important ? ' · importante' : ''}
+                      {message.school ? ' · school' : message.important ? ' · important' : ''}
                     </p>
                   </div>
                 </div>
@@ -107,7 +107,7 @@ export function EmailCard({ snapshot, onChange, onOpenSettings }: EmailCardProps
           </div>
 
           <p className="mt-2 text-[10.5px] text-[var(--muted)]">
-            Solo metadati · ultimo aggiornamento {formatRelative(snapshot.status.lastSyncAt) || 'mai'}
+            Metadata only · last updated {formatRelative(snapshot.status.lastSyncAt) || 'never'}
           </p>
         </>
       )}

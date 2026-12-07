@@ -1,44 +1,46 @@
-# Sicurezza
+# Security
 
-Life è una dashboard personale self-hosted. Tratta credenziali Gmail, token Telegram e un indirizzo ICS segreto, quindi le segnalazioni responsabili sono importanti.
+Life is a self-hosted personal dashboard. It handles Gmail credentials, Telegram tokens and a secret ICS address, so responsible disclosure matters.
 
-## Segnalare una vulnerabilità
+## Reporting a vulnerability
 
-Non aprire una issue pubblica con dettagli sfruttabili o segreti.
+Do not open a public issue with exploitable details or secrets.
 
-Usa una delle seguenti opzioni:
+Use one of the following options:
 
-1. **GitHub Security Advisories**: dalla repo, `Security` → `Report a vulnerability`.
-2. Se il canale privato non è disponibile, apri una issue generica chiedendo un contatto privato, senza includere segreti, URL completi o riproduzioni.
+1. **GitHub Security Advisories**: from the repo, `Security` → `Report a vulnerability`.
+2. If the private channel is unavailable, open a generic issue asking for private contact, without including secrets, full URLs or reproductions.
 
-Includi, se possibile:
+Include, where possible:
 
-- versione di Life e sistema operativo;
-- passi per riprodurre il problema;
-- impatto atteso;
-- eventuale prova di concetto minimale.
+- Life version and operating system;
+- steps to reproduce the issue;
+- expected impact;
+- a minimal proof of concept, if available.
 
-## Versioni supportate
+## Supported versions
 
-| Versione | Supporto |
+| Version | Supported |
 | --- | --- |
-| `0.1.x` | Sì |
+| `0.2.x` | Yes |
+| `0.1.x` | Yes |
 | `< 0.1.0` | No |
 
-## Modello di sicurezza
+## Security model
 
-- Applicazione a utente singolo, pensata per uso personale.
-- Segreti cifrati nel database con AES-256-GCM.
-- Chiave di cifratura in `data/.life-encryption-key` con permessi `0600` oppure in `LIFE_ENCRYPTION_KEY`.
-- Accesso remoto consigliato solo tramite Tailscale Serve o un reverse proxy HTTPS.
-- Gmail e Google Calendar sono in sola lettura.
-- Nessun corpo o allegato email viene salvato.
-- Nessuna telemetria e nessun servizio cloud aggiuntivo oltre a Gmail, Telegram, Google Calendar e Open-Meteo.
+- Single-user application, intended for personal use.
+- Secrets encrypted in the database with AES-256-GCM.
+- Encryption key in `data/.life-encryption-key` with `0600` permissions, or in `LIFE_ENCRYPTION_KEY`.
+- Remote access recommended only through Tailscale Serve or an HTTPS reverse proxy.
+- Gmail and Google Calendar are read-only.
+- Life does not send email; the briefing is sent only to Telegram.
+- No email body or attachment is stored.
+- No telemetry and no cloud services beyond Gmail, Telegram, Google Calendar and Open-Meteo.
 
-## Buone pratiche per chi installa
+## Good practices for operators
 
-- Non esporre la porta `3200` su Internet.
-- Usa HTTPS e cookie `Secure` (`LIFE_SECURE_COOKIES=1`).
-- Conserva database e chiave di cifratura separatamente, con backup cifrati.
-- Ruota subito credenziali e URL ICS se sospetti una compromissione.
-- Aggiorna Node.js, le dipendenze e il sistema operativo.
+- Do not expose port `3200` to the Internet.
+- Use HTTPS and `Secure` cookies (`LIFE_SECURE_COOKIES=1`).
+- Keep the database and encryption key separate, with encrypted backups.
+- Rotate credentials and the ICS URL immediately if you suspect a compromise.
+- Keep Node.js, dependencies and the operating system up to date.

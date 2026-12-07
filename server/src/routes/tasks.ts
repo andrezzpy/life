@@ -13,7 +13,7 @@ const prioritySchema = z.enum(['high', 'medium', 'low']);
 const statusSchema = z.enum(['open', 'done']);
 
 const taskBase = {
-  title: z.string().trim().min(1, 'Il titolo è obbligatorio').max(200),
+  title: z.string().trim().min(1, 'Title is required').max(200),
   notes: z.string().max(5000).nullable().optional(),
   dueAt: z.string().max(64).nullable().optional(),
   priority: prioritySchema.optional(),
@@ -43,7 +43,7 @@ export function createTasksRouter(db: Db): Router {
   router.post('/', (req, res) => {
     const parsed = createSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     res.status(201).json({ task: createTask(db, parsed.data) });
@@ -52,17 +52,17 @@ export function createTasksRouter(db: Db): Router {
   router.patch('/:id', (req, res) => {
     const id = idFrom(req.params.id);
     if (!id) {
-      res.status(400).json({ error: { message: 'ID non valido' } });
+      res.status(400).json({ error: { message: 'Invalid ID' } });
       return;
     }
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     const task = updateTask(db, id, parsed.data);
     if (!task) {
-      res.status(404).json({ error: { message: 'Attività non trovata' } });
+      res.status(404).json({ error: { message: 'Task not found' } });
       return;
     }
     res.json({ task });
@@ -71,12 +71,12 @@ export function createTasksRouter(db: Db): Router {
   router.post('/:id/toggle', (req, res) => {
     const id = idFrom(req.params.id);
     if (!id) {
-      res.status(400).json({ error: { message: 'ID non valido' } });
+      res.status(400).json({ error: { message: 'Invalid ID' } });
       return;
     }
     const task = toggleTask(db, id);
     if (!task) {
-      res.status(404).json({ error: { message: 'Attività non trovata' } });
+      res.status(404).json({ error: { message: 'Task not found' } });
       return;
     }
     res.json({ task });
@@ -85,11 +85,11 @@ export function createTasksRouter(db: Db): Router {
   router.delete('/:id', (req, res) => {
     const id = idFrom(req.params.id);
     if (!id) {
-      res.status(400).json({ error: { message: 'ID non valido' } });
+      res.status(400).json({ error: { message: 'Invalid ID' } });
       return;
     }
     if (!deleteTask(db, id)) {
-      res.status(404).json({ error: { message: 'Attività non trovata' } });
+      res.status(404).json({ error: { message: 'Task not found' } });
       return;
     }
     res.status(204).end();

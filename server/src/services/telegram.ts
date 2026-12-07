@@ -33,7 +33,7 @@ export async function sendTelegramMessage(
       const body = await response.text().catch(() => '');
       return {
         ok: false,
-        error: `Telegram ha risposto ${response.status}${body ? `: ${body.slice(0, 200)}` : ''}`,
+        error: `Telegram responded with ${response.status}${body ? `: ${body.slice(0, 200)}` : ''}`,
       };
     }
     return { ok: true };
@@ -48,6 +48,6 @@ export async function sendTelegramMessage(
 export async function testTelegram(config: TelegramConfig): Promise<SendResult> {
   return sendTelegramMessage(
     config,
-    '<b>📡 Life</b>\nSignore, il canale Telegram è operativo. Il rapporto mattutino arriverà qui.',
+    '<b>📡 Life</b>\nSir, the Telegram channel is operational. Your morning briefing will arrive here.',
   );
 }

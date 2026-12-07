@@ -19,7 +19,7 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, compact }: TaskRowPr
         className="task-check"
         data-done={done}
         onClick={() => onToggle(task)}
-        aria-label={done ? `Riapri ${task.title}` : `Completa ${task.title}`}
+        aria-label={done ? `Reopen ${task.title}` : `Complete ${task.title}`}
         aria-pressed={done}
       >
         {done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : null}
@@ -29,7 +29,7 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, compact }: TaskRowPr
           type="button"
           className="block w-full text-left"
           onClick={() => onEdit(task)}
-          aria-label={`Modifica ${task.title}`}
+          aria-label={`Edit ${task.title}`}
         >
           <span className="task-title block" data-done={done}>{task.title}</span>
           <span className="task-meta">
@@ -40,10 +40,10 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, compact }: TaskRowPr
         </button>
       </div>
       <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100">
-        <button type="button" className="icon-btn h-8 w-8" onClick={() => onEdit(task)} aria-label={`Modifica ${task.title}`}>
+        <button type="button" className="icon-btn h-8 w-8" onClick={() => onEdit(task)} aria-label={`Edit ${task.title}`}>
           <Pencil size={14} />
         </button>
-        <button type="button" className="icon-btn danger h-8 w-8" onClick={() => onDelete(task)} aria-label={`Elimina ${task.title}`}>
+        <button type="button" className="icon-btn danger h-8 w-8" onClick={() => onDelete(task)} aria-label={`Delete ${task.title}`}>
           <Trash2 size={14} />
         </button>
       </div>

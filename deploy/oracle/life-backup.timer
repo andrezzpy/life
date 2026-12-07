@@ -1,5 +1,5 @@
 [Unit]
-Description=Backup quotidiano di Life
+Description=Daily Life backup
 
 [Timer]
 OnCalendar=*-*-* 03:00:00

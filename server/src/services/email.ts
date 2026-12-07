@@ -155,7 +155,7 @@ async function doSync(db: Db): Promise<EmailSnapshot> {
         const from = message.envelope?.from?.[0];
         const fromName = from?.name ?? null;
         const fromEmail = from?.address ?? null;
-        const subject = message.envelope?.subject?.trim() || '(senza oggetto)';
+        const subject = message.envelope?.subject?.trim() || '(no subject)';
         const important = labels.some(isImportantLabel);
         const school = isSchoolMessage({ fromName, fromEmail, subject });
         const flagged = flags.has('\\Flagged') || labels.some(isStarredLabel);
@@ -311,7 +311,7 @@ export function getCachedMessages(db: Db = getDb()): EmailMessage[] {
     } catch {
       // Corrupt cache rows are ignored rather than breaking the dashboard.
     }
-    const subject = row.subject || '(senza oggetto)';
+    const subject = row.subject || '(no subject)';
     const important = labels.some(isImportantLabel);
     const school = isSchoolMessage({
       fromName: row.from_name,

@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               className="icon-btn -mr-1 -mt-1 h-7 w-7"
               onClick={() => dismiss(item.id)}
-              aria-label="Chiudi notifica"
+              aria-label="Dismiss notification"
             >
               <X size={14} />
             </button>
@@ -61,6 +61,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
-  if (!context) throw new Error('useToast deve essere usato dentro ToastProvider');
+  if (!context) throw new Error('useToast must be used inside ToastProvider');
   return context;
 }

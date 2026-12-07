@@ -50,8 +50,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const message = typeof payload === 'object' && payload !== null && 'error' in payload
-      ? String((payload as { error?: { message?: unknown } }).error?.message ?? 'Richiesta fallita')
-      : `Richiesta fallita (${response.status})`;
+      ? String((payload as { error?: { message?: unknown } }).error?.message ?? 'Request failed')
+      : `Request failed (${response.status})`;
     throw new ApiError(message, response.status);
   }
 
@@ -109,7 +109,7 @@ export const api = {
   },
   settings: {
     get: () => request<PublicSettings>('/api/settings'),
-    saveGmail: (input: { email: string; appPassword?: string; archiveTo?: string }) =>
+    saveGmail: (input: { email: string; appPassword?: string }) =>
       request<{ ok: true }>('/api/settings/gmail', { method: 'PUT', body: JSON.stringify(input) }),
     clearGmail: () => request<void>('/api/settings/gmail', { method: 'DELETE' }),
     saveTelegram: (input: { botToken?: string; chatId: string }) =>
@@ -128,7 +128,6 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ enabled }),
       }),
-    testGmail: () => request<{ ok: true }>('/api/settings/test/gmail', { method: 'POST' }),
     testTelegram: () => request<{ ok: true }>('/api/settings/test/telegram', { method: 'POST' }),
   },
   email: {

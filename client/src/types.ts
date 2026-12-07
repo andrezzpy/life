@@ -108,13 +108,13 @@ export interface SummaryStatus {
   lastResult: string | null;
   nextAt: string;
   telegramConfigured: boolean;
-  emailConfigured: boolean;
   timezone: string;
   scheduledTime: string;
 }
 
 export interface DashboardData {
   now: string;
+  timezone: string;
   date: string;
   time: string;
   tasks: Task[];
@@ -133,10 +133,11 @@ export interface DashboardData {
 
 export interface PublicSettings {
   version: string;
+  timezone: string;
+  summaryTime: string;
   gmail: {
     configured: boolean;
     email: string | null;
-    archiveTo: string | null;
   };
   telegram: {
     configured: boolean;
@@ -176,7 +177,6 @@ export interface SummaryResponse {
 
 export interface SummaryDelivery {
   telegram: { configured: boolean; ok: boolean; error?: string };
-  email: { configured: boolean; ok: boolean; error?: string };
   sentAt: string;
   content: string;
 }

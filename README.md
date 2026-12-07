@@ -4,27 +4,41 @@
 [![Release](https://img.shields.io/github/v/release/andrezzpy/life)](https://github.com/andrezzpy/life/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Dashboard personale a costo zero: agenda, attività, meteo, note, link rapidi e una sintesi delle email Gmail. Ogni mattina alle 07:00 (Europe/Rome) invia un riepilogo su Telegram e via email.
+A zero-cost personal dashboard: schedule, tasks, weather, notes, quick links and a digest of your Gmail metadata. Every morning it sends a briefing to Telegram at the configured time.
 
-## Cosa include
+## Screenshots
 
-- **Agenda** con timeline di oggi, attività scadute, prossime e senza data.
-- **Google Calendar in sola lettura** tramite indirizzo ICS segreto, con ricorrenze.
-- **Attività** con note, scadenza, priorità, progetto e promemoria.
-- **Gmail in sola lettura** via IMAP: solo metadati e flag, nessun corpo o allegato.
-- **Riepilogo mattutino** alle 07:00 su Telegram + copia email.
-- **Meteo** con Open-Meteo e geolocalizzazione del browser.
-- **Note rapide** e **link rapidi**.
-- Tema chiaro/scuro/sistema, layout responsive e accessibilità di base.
+Demo data, no real account.
 
-## Requisiti
+| Dashboard | Dark mode |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard-light.png) | ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) |
+
+| Briefing preview | Settings |
+| --- | --- |
+| ![Briefing preview](docs/screenshots/briefing.png) | ![Settings](docs/screenshots/settings.png) |
+
+<img src="docs/screenshots/dashboard-mobile.png" alt="Mobile dashboard" width="320" />
+
+## What it includes
+
+- **Schedule** with today's timeline, overdue tasks, upcoming tasks and tasks without a due date.
+- **Read-only Google Calendar** through a secret ICS address, including recurring events.
+- **Tasks** with notes, due date, priority, project and reminders.
+- **Read-only Gmail** over IMAP: metadata and flags only, no bodies or attachments.
+- **Morning briefing** at the configured time on Telegram.
+- **Weather** from Open-Meteo using browser geolocation.
+- **Quick notes** and **quick links**.
+- Light/dark/system theme, responsive layout and baseline accessibility.
+
+## Requirements
 
 - Node.js `>=22 <25`
 - npm `>=10`
-- Un host sempre acceso per il riepilogo automatico
-- Tailscale per l’accesso remoto gratuito (opzionale ma consigliato)
+- An always-on host for the automatic briefing
+- Tailscale for free remote access (optional but recommended)
 
-## Avvio rapido
+## Quick start
 
 ```bash
 npm install
@@ -32,84 +46,85 @@ cp .env.example .env
 npm run dev
 ```
 
-Apri `http://localhost:5174`. Al primo accesso crea l’unico account: email e password (minimo 8 caratteri).
+Open `http://localhost:5174`. On first access, create the only account: email and password (at least 8 characters).
 
-Il server API ascolta su `http://127.0.0.1:3200`; Vite inoltra `/api` durante lo sviluppo.
+The API server listens on `http://127.0.0.1:3200`; Vite proxies `/api` during development.
 
 ## Gmail
 
-Life usa una **password applicativa Google**, non la password dell’account.
+Life uses a **Google app password**, not your account password.
 
-1. Attiva la verifica in due passaggi sull’account Google.
-2. Vai su **Sicurezza → Password applicative** e creane una.
-3. In Gmail abilita IMAP: **Impostazioni → Inoltro e POP/IMAP → Abilita IMAP**.
-4. In Life apri **Impostazioni → Gmail**, inserisci indirizzo, password applicativa a 16 caratteri e l’eventuale indirizzo di archivio per il riepilogo.
+1. Enable two-step verification on the Google account.
+2. Go to **Security → App passwords** and create one.
+3. In Gmail, enable IMAP: **Settings → Forwarding and POP/IMAP → Enable IMAP**.
+4. In Life, open **Settings → Gmail**, enter the address and the 16-character app password.
 
-La stessa password viene usata via SMTP per inviare la copia del riepilogo. Life non invia altre email e non modifica la casella.
+Life reads metadata over IMAP, does not send email and does not modify the mailbox.
 
 ## Google Calendar
 
-1. Apri Google Calendar da desktop.
-2. Vai su **Impostazioni → Integrazione calendario** del calendario desiderato.
-3. Copia **Indirizzo segreto nel formato iCal**.
-4. In Life apri **Impostazioni → Google Calendar**, incolla l’indirizzo e salva, poi usa **Sincronizza ora**.
+1. Open Google Calendar on desktop.
+2. Go to **Settings → Calendar integration** for the calendar you want.
+3. Copy the **Secret address in iCal format**.
+4. In Life, open **Settings → Google Calendar**, paste the address and save, then use **Sync now**.
 
-L’indirizzo viene cifrato nel database e non viene più mostrato dall’interfaccia. Gli eventi ricorrenti e le eccezioni sono espansi automaticamente.
+The address is encrypted in the database and is never shown again by the interface. Recurring events and exceptions are expanded automatically.
 
 ## Telegram
 
-1. Apri [@BotFather](https://t.me/BotFather) e crea un bot con `/newbot`.
-2. Copia il token.
-3. Avvia una chat con il bot e invia un messaggio.
-4. Recupera il chat ID da `https://api.telegram.org/bot<TOKEN>/getUpdates` (campo `chat.id`).
-5. In Life apri **Impostazioni → Telegram**, salva token e chat ID, poi usa **Invia prova**.
+1. Open [@BotFather](https://t.me/BotFather) and create a bot with `/newbot`.
+2. Copy the token.
+3. Start a chat with the bot and send it a message.
+4. Get the chat ID from `https://api.telegram.org/bot<TOKEN>/getUpdates` (the `chat.id` field).
+5. In Life, open **Settings → Telegram**, save the token and chat ID, then use **Send test**.
 
-## Configurazione
+## Configuration
 
-Le variabili sono lette da `.env` e dall’ambiente. Vedi `.env.example`.
+Variables are read from `.env` and the environment. See `.env.example`.
 
-| Variabile | Default | Note |
+| Variable | Default | Notes |
 | --- | --- | --- |
-| `LIFE_HOST` | `127.0.0.1` | Tienilo in locale; l’accesso remoto passa da Tailscale. |
-| `LIFE_PORT` | `3200` | Porta del server. |
-| `LIFE_DB_PATH` | `data/life.db` | SQLite. |
-| `LIFE_ENCRYPTION_KEY` | generata | 64 caratteri esadecimali. Se assente viene creato `data/.life-encryption-key` con permessi `0600`. |
-| `LIFE_SESSION_DAYS` | `30` | Durata sessione. |
-| `LIFE_SECURE_COOKIES` | auto | Forza cookie `Secure`. Utile dietro HTTPS. |
-| `LIFE_SUMMARY_HOUR` | `7` | Ora del riepilogo, Europe/Rome. |
-| `LIFE_SUMMARY_MINUTE` | `0` | Minuti del riepilogo. |
-| `LIFE_SCHEDULER` | `1` | `0` disattiva scheduler e riepilogo automatico. |
-| `LIFE_ORIGINS` | — | Origini extra per CORS, separate da virgola. |
-| `LIFE_TRUST_PROXY` | `0` | `1` dietro Tailscale Serve / reverse proxy. |
-| `LIFE_CLIENT_DIST` | `client/dist` | Client compilato servito dal server. |
+| `LIFE_HOST` | `127.0.0.1` | Keep it local; remote access goes through Tailscale. |
+| `LIFE_PORT` | `3200` | Server port. |
+| `LIFE_DB_PATH` | `data/life.db` | SQLite database. |
+| `LIFE_ENCRYPTION_KEY` | generated | 64 hexadecimal characters. If missing, `data/.life-encryption-key` is created with `0600` permissions. |
+| `LIFE_TIMEZONE` | `Europe/Rome` | IANA timezone used for dates, reminders and the briefing. |
+| `LIFE_SESSION_DAYS` | `30` | Session lifetime. |
+| `LIFE_SECURE_COOKIES` | auto | Forces `Secure` cookies. Useful behind HTTPS. |
+| `LIFE_SUMMARY_HOUR` | `7` | Briefing hour in `LIFE_TIMEZONE`. |
+| `LIFE_SUMMARY_MINUTE` | `0` | Briefing minute. |
+| `LIFE_SCHEDULER` | `1` | `0` disables the scheduler and automatic briefing. |
+| `LIFE_ORIGINS` | — | Extra CORS origins, comma-separated. |
+| `LIFE_TRUST_PROXY` | `0` | `1` behind Tailscale Serve / a reverse proxy. |
+| `LIFE_CLIENT_DIST` | `client/dist` | Compiled client served by the server. |
 
-Genera una chiave manualmente:
+Generate a key manually:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-## Produzione
+## Production
 
 ```bash
 npm run build
 NODE_ENV=production npm run start
 ```
 
-Il server serve il client compilato da `client/dist`. Apri `http://127.0.0.1:3200` oppure esponi la porta nella tailnet:
+The server serves the compiled client from `client/dist`. Open `http://127.0.0.1:3200` or expose the port to the tailnet:
 
 ```bash
 tailscale serve --bg 3200
 tailscale serve status
 ```
 
-Imposta `LIFE_TRUST_PROXY=1` e, se usi HTTPS, `LIFE_SECURE_COOKIES=1`.
+Set `LIFE_TRUST_PROXY=1` and, if you use HTTPS, `LIFE_SECURE_COOKIES=1`.
 
-### Hosting sempre acceso
+### Always-on hosting
 
-Per il riepilogo delle 07:00 serve un host sempre acceso. La guida per Oracle Cloud Always Free, con systemd, Tailscale e backup automatico, è in [deploy/oracle/README.md](deploy/oracle/README.md).
+The automatic briefing needs an always-on host. The Oracle Cloud Always Free guide, with systemd, Tailscale and automatic backups, is in [deploy/oracle/README.md](deploy/oracle/README.md).
 
-### systemd (esempio)
+### systemd (example)
 
 ```ini
 [Unit]
@@ -119,7 +134,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/tuo-utente/life
+WorkingDirectory=/home/your-user/life
 Environment=NODE_ENV=production
 Environment=LIFE_TRUST_PROXY=1
 Environment=LIFE_SECURE_COOKIES=1
@@ -138,26 +153,26 @@ sudo systemctl status life
 
 ## Backup
 
-Servono **database e chiave**:
+You need **the database and the key**:
 
 ```bash
-cp data/life.db /percorso/backup/life-$(date +%F).db
-cp data/.life-encryption-key /percorso/backup/
+cp data/life.db /path/to/backup/life-$(date +%F).db
+cp data/.life-encryption-key /path/to/backup/
 ```
 
-Tieni la chiave separata dal database. Se la perdi, i segreti non sono più decifrabili e dovrai reinserirli.
+Keep the key separate from the database. If you lose it, the secrets can no longer be decrypted and must be entered again.
 
-## Privacy e conservazione
+## Privacy and retention
 
-- Metadati email: 7 giorni.
-- Posizione meteo: 7 giorni.
-- Log applicativi: 14 giorni, senza segreti.
-- Corpi email, allegati e cronologia completa: mai salvati.
-- Attività e note: fino a eliminazione.
-- Segreti: cifrati con AES-256-GCM nel database locale.
-- Nessun servizio cloud oltre a Gmail/Telegram/Google Calendar/Open-Meteo.
+- Email metadata: 7 days.
+- Weather location: 7 days.
+- Application logs: 14 days, without secrets.
+- Email bodies, attachments and full history: never stored.
+- Tasks and notes: until deleted.
+- Secrets: encrypted with AES-256-GCM in the local database.
+- No cloud services beyond Gmail, Telegram, Google Calendar and Open-Meteo.
 
-## Test
+## Tests
 
 ```bash
 npm run typecheck
@@ -168,23 +183,23 @@ npm audit --omit=dev --audit-level=high
 
 ## Versioning
 
-La versione corrente è in `VERSION`; la cronologia è in `CHANGELOG.md`.
-Le release usano tag SemVer e GitHub Releases.
+The current version is in `VERSION`; the history is in `CHANGELOG.md`.
+Releases use SemVer tags and GitHub Releases.
 
-## Limiti attuali
+## Current limitations
 
-- Un solo utente per installazione.
-- Calendario e Gmail in sola lettura.
-- Il riepilogo automatico richiede un host sempre acceso o il riavvio dopo le 07:00.
+- One user per installation.
+- Calendar and Gmail are read-only.
+- The automatic briefing requires an always-on host or a restart after the scheduled time.
 
-## Contributi
+## Contributing
 
-Issue e pull request sono benvenute. Leggi [CONTRIBUTING.md](CONTRIBUTING.md) prima di aprire una modifica.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a change.
 
-## Sicurezza
+## Security
 
-Non aprire issue pubbliche per vulnerabilità: segui [SECURITY.md](SECURITY.md).
+Do not open public issues for vulnerabilities: follow [SECURITY.md](SECURITY.md).
 
-## Licenza
+## License
 
-Distribuito con licenza MIT. Vedi [LICENSE](LICENSE).
+Distributed under the MIT license. See [LICENSE](LICENSE).

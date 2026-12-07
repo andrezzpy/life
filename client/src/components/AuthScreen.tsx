@@ -20,11 +20,11 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
     event.preventDefault();
     setError(null);
     if (setup && password !== confirm) {
-      setError('Le due password non coincidono');
+      setError('Passwords do not match');
       return;
     }
     if (setup && password.length < 8) {
-      setError('La password deve avere almeno 8 caratteri');
+      setError('Password must be at least 8 characters');
       return;
     }
     setBusy(true);
@@ -36,7 +36,7 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
       }
       onAuthenticated();
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Impossibile completare l’accesso');
+      setError(caught instanceof ApiError ? caught.message : 'Unable to sign in');
     } finally {
       setBusy(false);
     }
@@ -53,31 +53,31 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
               </span>
               <div>
                 <p className="m-0 text-[17px] font-semibold tracking-[-0.02em]">Life</p>
-                <p className="m-0 text-[12px] text-[var(--muted)]">La tua dashboard personale</p>
+                <p className="m-0 text-[12px] text-[var(--muted)]">Your personal dashboard</p>
               </div>
             </div>
             <h1 className="mt-14 max-w-[380px] text-[38px] font-semibold leading-[1.06] tracking-[-0.045em]">
-              La tua giornata,
+              Your day,
               <br />
-              in un solo posto.
+              in one place.
             </h1>
             <p className="mt-4 max-w-[360px] text-[14.5px] leading-relaxed text-[var(--muted)]">
-              Agenda, attività, email e meteo in una vista essenziale. Un riepilogo alle 07:00,
-              direttamente su Telegram.
+              Agenda, tasks, email and weather in one essential view. A morning briefing,
+              delivered to Telegram.
             </p>
           </div>
           <ul className="mt-10 grid gap-3 text-[13px] text-[var(--text-soft)]">
             <li className="flex items-center gap-3">
               <CalendarClock size={17} className="text-[var(--accent)]" aria-hidden="true" />
-              Agenda e scadenze sempre ordinate
+              Agenda and deadlines, always in order
             </li>
             <li className="flex items-center gap-3">
               <Inbox size={17} className="text-[var(--accent)]" aria-hidden="true" />
-              Solo i segnali che contano dalle email
+              Only the signals that matter from email
             </li>
             <li className="flex items-center gap-3">
               <ListTodo size={17} className="text-[var(--accent)]" aria-hidden="true" />
-              Attività e note senza attrito
+              Tasks and notes, friction-free
             </li>
           </ul>
         </section>
@@ -89,18 +89,18 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
             </span>
             <div>
               <p className="m-0 text-[16px] font-semibold tracking-[-0.02em]">Life</p>
-              <p className="m-0 text-[12px] text-[var(--muted)]">La tua dashboard personale</p>
+              <p className="m-0 text-[12px] text-[var(--muted)]">Your personal dashboard</p>
             </div>
           </div>
 
-          <p className="eyebrow">{setup ? 'Primo accesso' : 'Accesso'}</p>
+          <p className="eyebrow">{setup ? 'First run' : 'Sign in'}</p>
           <h2 className="mb-2 mt-2 text-[27px] font-semibold tracking-[-0.035em]">
-            {setup ? 'Crea il tuo spazio' : 'Bentornato'}
+            {setup ? 'Create your space' : 'Welcome back'}
           </h2>
           <p className="mb-7 text-[13.5px] leading-relaxed text-[var(--muted)]">
             {setup
-              ? 'Scegli l’email e una password. L’account viene creato solo una volta, in locale.'
-              : 'Inserisci le credenziali che hai scelto al primo accesso.'}
+              ? 'Choose an email and a password. The account is created once, locally.'
+              : 'Enter the credentials you chose on first run.'}
           </p>
 
           <form onSubmit={submit} className="grid gap-4">
@@ -115,7 +115,7 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
                 autoFocus
                 value={email}
                 onChange={event => setEmail(event.target.value)}
-                placeholder="nome@esempio.it"
+                placeholder="name@example.com"
               />
             </label>
             <label className="field">
@@ -128,12 +128,12 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
                 minLength={setup ? 8 : undefined}
                 value={password}
                 onChange={event => setPassword(event.target.value)}
-                placeholder={setup ? 'Almeno 8 caratteri' : 'La tua password'}
+                placeholder={setup ? 'At least 8 characters' : 'Your password'}
               />
             </label>
             {setup ? (
               <label className="field">
-                <span className="label">Conferma password</span>
+                <span className="label">Confirm password</span>
                 <input
                   className="input"
                   type="password"
@@ -142,7 +142,7 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
                   minLength={8}
                   value={confirm}
                   onChange={event => setConfirm(event.target.value)}
-                  placeholder="Ripeti la password"
+                  placeholder="Repeat the password"
                 />
               </label>
             ) : null}
@@ -155,13 +155,13 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
 
             <button type="submit" className="btn btn-primary mt-1 min-h-11 w-full" disabled={busy}>
               {busy ? <Loader2 size={16} className="spin" aria-hidden="true" /> : <LockKeyhole size={16} aria-hidden="true" />}
-              {busy ? 'Un momento…' : setup ? 'Crea accesso' : 'Entra'}
+              {busy ? 'One moment…' : setup ? 'Create account' : 'Sign in'}
               {!busy ? <ArrowRight size={16} aria-hidden="true" /> : null}
             </button>
           </form>
 
           <p className="mt-6 text-center text-[11.5px] leading-relaxed text-[var(--muted)]">
-            I dati restano sul tuo dispositivo. Nessun servizio esterno oltre a quelli che colleghi.
+            Your data stays on your device. No external services beyond the ones you connect.
           </p>
         </section>
       </div>

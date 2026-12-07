@@ -1,34 +1,56 @@
 import type { Priority, Task } from '../types';
 
-const ROME = 'Europe/Rome';
+const LOCALE = 'en-GB';
+const DEFAULT_TIMEZONE = 'Europe/Rome';
 
-const timeFormatter = new Intl.DateTimeFormat('it-IT', {
-  timeZone: ROME,
-  hour: '2-digit',
-  minute: '2-digit',
-});
+let timezone = DEFAULT_TIMEZONE;
 
-const shortDateFormatter = new Intl.DateTimeFormat('it-IT', {
-  timeZone: ROME,
-  day: 'numeric',
-  month: 'short',
-});
+export function setTimezone(value: string | null | undefined): void {
+  timezone = value?.trim() || DEFAULT_TIMEZONE;
+}
 
-const weekdayFormatter = new Intl.DateTimeFormat('it-IT', {
-  timeZone: ROME,
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
+export function getTimezone(): string {
+  return timezone;
+}
 
-const fullDateFormatter = new Intl.DateTimeFormat('it-IT', {
-  timeZone: ROME,
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
+function timeFormatter(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+}
 
-const relativeFormatter = new Intl.RelativeTimeFormat('it-IT', { numeric: 'auto' });
+function shortDateFormatter(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: timezone,
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+function weekdayFormatter(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: timezone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+function fullDateFormatter(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: timezone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+function relativeFormatter(): Intl.RelativeTimeFormat {
+  return new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
+}
 
 export function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null;
@@ -41,29 +63,29 @@ export function parseDate(value: string | null | undefined): Date | null {
 
 export function formatTime(value: string | Date | null | undefined): string {
   const date = value instanceof Date ? value : parseDate(value);
-  return date ? timeFormatter.format(date) : '';
+  return date ? timeFormatter().format(date) : '';
 }
 
 export function formatShortDate(value: string | Date): string {
   const date = value instanceof Date ? value : parseDate(value);
-  return date ? shortDateFormatter.format(date) : '';
+  return date ? shortDateFormatter().format(date) : '';
 }
 
 export function formatWeekday(value: string | Date): string {
   const date = value instanceof Date ? value : parseDate(value);
-  return date ? weekdayFormatter.format(date) : '';
+  return date ? weekdayFormatter().format(date) : '';
 }
 
 export function formatFullDate(value: string | Date): string {
   const date = value instanceof Date ? value : parseDate(value);
-  return date ? fullDateFormatter.format(date) : '';
+  return date ? fullDateFormatter().format(date) : '';
 }
 
-export function romeDateKey(value: string | Date): string {
+export function localDateKey(value: string | Date): string {
   const date = value instanceof Date ? value : parseDate(value);
   if (!date) return '';
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: ROME,
+    timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -71,28 +93,29 @@ export function romeDateKey(value: string | Date): string {
 }
 
 export function todayKey(): string {
-  return romeDateKey(new Date());
+  return localDateKey(new Date());
 }
 
 export function isToday(value: string | null): boolean {
   if (!value) return false;
-  return romeDateKey(value) === todayKey();
+  return localDateKey(value) === todayKey();
 }
 
 export function isTomorrow(value: string | null): boolean {
   if (!value) return false;
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  return romeDateKey(value) === romeDateKey(tomorrow);
+  return localDateKey(value) === localDateKey(tomorrow);
 }
 
 export function formatDue(task: Task): string {
-  if (!task.dueAt) return 'Senza scadenza';
+  const empty = 'No due date';
+  if (!task.dueAt) return empty;
   const date = parseDate(task.dueAt);
-  if (!date) return 'Senza scadenza';
-  if (task.overdue) return `Scaduto · ${formatShortDate(date)} ${formatTime(date)}`;
-  if (isToday(task.dueAt)) return `Oggi · ${formatTime(date)}`;
-  if (isTomorrow(task.dueAt)) return `Domani · ${formatTime(date)}`;
+  if (!date) return empty;
+  if (task.overdue) return `Overdue · ${formatShortDate(date)} ${formatTime(date)}`;
+  if (isToday(task.dueAt)) return `Today · ${formatTime(date)}`;
+  if (isTomorrow(task.dueAt)) return `Tomorrow · ${formatTime(date)}`;
   return `${formatWeekday(date)} · ${formatTime(date)}`;
 }
 
@@ -101,10 +124,10 @@ export function formatRelative(value: string | null): string {
   if (!date) return '';
   const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
   const absolute = Math.abs(diffSeconds);
-  if (absolute < 60) return 'adesso';
-  if (absolute < 3600) return relativeFormatter.format(Math.round(diffSeconds / 60), 'minute');
-  if (absolute < 86_400) return relativeFormatter.format(Math.round(diffSeconds / 3600), 'hour');
-  if (absolute < 2_592_000) return relativeFormatter.format(Math.round(diffSeconds / 86_400), 'day');
+  if (absolute < 60) return 'just now';
+  if (absolute < 3600) return relativeFormatter().format(Math.round(diffSeconds / 60), 'minute');
+  if (absolute < 86_400) return relativeFormatter().format(Math.round(diffSeconds / 3600), 'hour');
+  if (absolute < 2_592_000) return relativeFormatter().format(Math.round(diffSeconds / 86_400), 'day');
   return formatShortDate(date);
 }
 
@@ -112,7 +135,7 @@ export function toDateTimeLocal(value: string | null): string {
   const date = parseDate(value);
   if (!date) return '';
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: ROME,
+    timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -125,11 +148,11 @@ export function toDateTimeLocal(value: string | null): string {
 }
 
 export function priorityLabel(priority: Priority): string {
-  return priority === 'high' ? 'Alta' : priority === 'medium' ? 'Media' : 'Bassa';
+  return priority === 'high' ? 'High' : priority === 'medium' ? 'Medium' : 'Low';
 }
 
 export function senderLabel(message: { fromName: string | null; fromEmail: string | null }): string {
-  return message.fromName?.trim() || message.fromEmail || 'Mittente sconosciuto';
+  return message.fromName?.trim() || message.fromEmail || 'Unknown sender';
 }
 
 export function initials(value: string): string {
@@ -142,13 +165,13 @@ export function initials(value: string): string {
 }
 
 export function greeting(): string {
-  const hour = Number(new Intl.DateTimeFormat('it-IT', {
-    timeZone: ROME,
+  const hour = Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
     hour: '2-digit',
     hourCycle: 'h23',
   }).format(new Date()));
-  if (hour < 6) return 'Buonanotte';
-  if (hour < 13) return 'Buongiorno';
-  if (hour < 18) return 'Buon pomeriggio';
-  return 'Buonasera';
+  if (hour < 6) return 'Good night';
+  if (hour < 13) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
 }

@@ -70,7 +70,7 @@ export function createUser(db: Db, email: string, password: string): SessionUser
   const normalized = normalizeEmail(email);
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(normalized);
   if (existing) {
-    const error = new Error('Esiste già un account con questo indirizzo') as Error & { code?: string };
+    const error = new Error('An account with this email already exists') as Error & { code?: string };
     error.code = 'email_taken';
     throw error;
   }

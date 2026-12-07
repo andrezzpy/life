@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Db } from '../db.js';
+import type { LifeConfig } from '../config.js';
 import {
   clearCalendarConfig,
   clearGmailConfig,
@@ -20,29 +21,28 @@ import {
 } from '../settings.js';
 import { clearCalendarCache } from '../services/calendar.js';
 import { isLocationFresh } from '../services/weather.js';
-import { testArchiveEmail } from '../services/mailer.js';
 import { testTelegram } from '../services/telegram.js';
+import { getTimezone } from '../timezone.js';
 import { LIFE_VERSION } from '../version.js';
 
 const gmailSchema = z.object({
-  email: z.string().trim().email('Inserisci un indirizzo Gmail valido'),
+  email: z.string().trim().email('Enter a valid Gmail address'),
   appPassword: z.string().max(200).optional(),
-  archiveTo: z.string().trim().email('Inserisci un indirizzo valido').optional().or(z.literal('')),
 });
 
 const telegramSchema = z.object({
   botToken: z.string().max(300).optional(),
-  chatId: z.string().trim().min(1, 'Inserisci il chat ID').max(120),
+  chatId: z.string().trim().min(1, 'Enter the chat ID').max(120),
 });
 
 const calendarSchema = z.object({
-  icsUrl: z.string().trim().min(1, 'Inserisci l’indirizzo ICS').max(4000).refine(value => {
+  icsUrl: z.string().trim().min(1, 'Enter the ICS URL').max(4000).refine(value => {
     try {
       return new URL(value).protocol === 'https:';
     } catch {
       return false;
     }
-  }, 'Inserisci un indirizzo ICS HTTPS valido'),
+  }, 'Enter a valid HTTPS ICS URL'),
 });
 
 const reminderSchema = z.object({
@@ -53,7 +53,7 @@ const summarySchema = z.object({
   enabled: z.boolean(),
 });
 
-export function createSettingsRouter(db: Db): Router {
+export function createSettingsRouter(db: Db, config: LifeConfig): Router {
   const router = Router();
 
   router.get('/', (_req, res) => {
@@ -63,10 +63,11 @@ export function createSettingsRouter(db: Db): Router {
     const calendarStatus = getCalendarSyncState(db);
     res.json({
       version: LIFE_VERSION,
+      timezone: getTimezone(),
+      summaryTime: `${String(config.summaryHour).padStart(2, '0')}:${String(config.summaryMinute).padStart(2, '0')}`,
       gmail: {
         configured: Boolean(gmail),
         email: gmail?.email ?? null,
-        archiveTo: gmail?.archiveTo ?? null,
       },
       telegram: {
         configured: Boolean(telegram),
@@ -91,7 +92,7 @@ export function createSettingsRouter(db: Db): Router {
   router.put('/gmail', (req, res) => {
     const parsed = gmailSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     saveGmailConfig(db, parsed.data);
@@ -106,7 +107,7 @@ export function createSettingsRouter(db: Db): Router {
   router.put('/telegram', (req, res) => {
     const parsed = telegramSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     saveTelegramConfig(db, parsed.data);
@@ -121,7 +122,7 @@ export function createSettingsRouter(db: Db): Router {
   router.put('/calendar', (req, res) => {
     const parsed = calendarSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Dati non validi' } });
+      res.status(400).json({ error: { message: parsed.error.issues[0]?.message ?? 'Invalid data' } });
       return;
     }
     saveCalendarConfig(db, parsed.data.icsUrl);
@@ -138,7 +139,7 @@ export function createSettingsRouter(db: Db): Router {
   router.put('/reminder', (req, res) => {
     const parsed = reminderSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: 'Anticipo non valido' } });
+      res.status(400).json({ error: { message: 'Invalid reminder lead time' } });
       return;
     }
     setReminderLeadMinutes(db, parsed.data.leadMinutes);
@@ -148,36 +149,22 @@ export function createSettingsRouter(db: Db): Router {
   router.put('/summary', (req, res) => {
     const parsed = summarySchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: { message: 'Valore non valido' } });
+      res.status(400).json({ error: { message: 'Invalid value' } });
       return;
     }
     setSummaryEnabled(db, parsed.data.enabled);
     res.json({ ok: true, enabled: isSummaryEnabled(db) });
   });
 
-  router.post('/test/gmail', async (req, res) => {
-    const gmail = getGmailConfig(db);
-    if (!gmail) {
-      res.status(400).json({ error: { message: 'Gmail non configurato' } });
-      return;
-    }
-    const result = await testArchiveEmail(gmail);
-    if (!result.ok) {
-      res.status(502).json({ error: { message: result.error ?? 'Invio di prova fallito' } });
-      return;
-    }
-    res.json({ ok: true });
-  });
-
   router.post('/test/telegram', async (req, res) => {
     const telegram = getTelegramConfig(db);
     if (!telegram) {
-      res.status(400).json({ error: { message: 'Telegram non configurato' } });
+      res.status(400).json({ error: { message: 'Telegram is not configured' } });
       return;
     }
     const result = await testTelegram(telegram);
     if (!result.ok) {
-      res.status(502).json({ error: { message: result.error ?? 'Invio di prova fallito' } });
+      res.status(502).json({ error: { message: result.error ?? 'Test message failed' } });
       return;
     }
     res.json({ ok: true });

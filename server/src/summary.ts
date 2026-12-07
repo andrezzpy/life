@@ -6,11 +6,9 @@ import {
   type CalendarSnapshot,
 } from './services/calendar.js';
 import { getEmailSnapshot, type EmailMessage, type EmailSnapshot } from './services/email.js';
-import { sendArchiveEmail } from './services/mailer.js';
 import { escapeTelegramHtml, sendTelegramMessage } from './services/telegram.js';
 import { fetchWeather, isLocationFresh, type WeatherSnapshot } from './services/weather.js';
 import {
-  getGmailConfig,
   getLastSummaryDate,
   getLocation,
   getSummaryLastAttempt,
@@ -24,13 +22,14 @@ import {
 import { getSummaryTasks, type Task } from './tasks.js';
 import {
   dateKey,
-  formatRomeDate,
-  formatRomeDateTime,
-  formatRomeDayShort,
-  formatRomeTime,
+  formatLocalDate,
+  formatLocalDateTime,
+  formatLocalDayShort,
+  formatLocalTime,
   minutesSinceMidnight,
   zonedWallTimeToUtc,
 } from './time.js';
+import { getTimezone } from './timezone.js';
 
 export interface SummaryData {
   date: string;
@@ -45,7 +44,6 @@ export interface SummaryData {
 
 export interface SummaryDelivery {
   telegram: { configured: boolean; ok: boolean; error?: string };
-  email: { configured: boolean; ok: boolean; error?: string };
   sentAt: string;
   content: string;
 }
@@ -69,7 +67,7 @@ export async function buildSummary(db: Db = getDb(), now = new Date()): Promise<
     calendar = null;
   }
   return {
-    date: formatRomeDate(now),
+    date: formatLocalDate(now),
     overdue: tasks.overdue,
     today: tasks.today,
     priorities: tasks.priorities,
@@ -81,12 +79,12 @@ export async function buildSummary(db: Db = getDb(), now = new Date()): Promise<
 }
 
 function taskLine(task: Task): string {
-  const due = task.dueAt ? ` · ${formatRomeDateTime(new Date(task.dueAt))}` : '';
+  const due = task.dueAt ? ` · ${formatLocalDateTime(new Date(task.dueAt))}` : '';
   return `${task.title}${due}`;
 }
 
 function messageSource(message: EmailMessage): string {
-  return message.fromName?.trim() || message.fromEmail || 'mittente sconosciuto';
+  return message.fromName?.trim() || message.fromEmail || 'unknown sender';
 }
 
 function relevantMessages(data: SummaryData): EmailMessage[] {
@@ -106,148 +104,140 @@ function upcomingCalendarEvents(data: SummaryData, now: Date): CalendarEvent[] {
 
 function calendarEventLine(event: CalendarEvent): string {
   const when = event.allDay
-    ? `Tutto il giorno · ${formatRomeDayShort(new Date(event.start))}`
-    : formatRomeDateTime(new Date(event.start));
+    ? `All day · ${formatLocalDayShort(new Date(event.start))}`
+    : formatLocalDateTime(new Date(event.start));
   const location = event.location ? ` · ${event.location}` : '';
   return `${when} — ${event.title}${location}`;
 }
 
 function calendarTextLines(data: SummaryData, now: Date): string[] {
   if (!data.calendar?.configured) {
-    return ['Il calendario non è collegato, signore. Lo attivi dalle impostazioni.'];
+    return ['The calendar is not connected, sir. You can enable it in settings.'];
   }
   const events = upcomingCalendarEvents(data, now);
   if (events.length === 0) {
     return data.calendar.status.lastError
-      ? [`⚠️ Calendario non disponibile: ${data.calendar.status.lastError}`]
-      : ['Nessun impegno imminente, signore.'];
+      ? [`⚠️ Calendar unavailable: ${data.calendar.status.lastError}`]
+      : ['No upcoming commitments, sir.'];
   }
   const lines = events.map(event => `- ${calendarEventLine(event)}`);
   if (data.calendar.status.lastError) {
-    lines.push(`⚠️ Calendario non aggiornato: ${data.calendar.status.lastError}`);
+    lines.push(`⚠️ Calendar not up to date: ${data.calendar.status.lastError}`);
   }
   return lines;
 }
 
 function emailTextLines(data: SummaryData): string[] {
-  if (!data.email?.configured) return ['Gmail non è collegato, signore.'];
+  if (!data.email?.configured) return ['Gmail is not connected, sir.'];
   const counts = data.email.status.counts;
   const lines: string[] = [];
   if (counts.focusUnseen === 0) {
-    lines.push('Nessuna comunicazione da gestire, signore.');
+    lines.push('No messages need your attention, sir.');
   } else {
-    lines.push(`Comunicazioni da gestire: ${counts.focusUnseen}.`);
-    lines.push(`Di queste, dalla scuola: ${counts.schoolUnseen}.`);
+    lines.push(`Messages needing attention: ${counts.focusUnseen}.`);
+    lines.push(`Of these, from school: ${counts.schoolUnseen}.`);
     const relevant = relevantMessages(data);
     if (relevant.length > 0) {
-      lines.push('Le segnalo:');
+      lines.push('I have flagged:');
       relevant.forEach(message => {
         lines.push(
-          `- ${message.school ? 'Scuola' : 'Importante'}: ${message.subject} — ${messageSource(message)}`,
+          `- ${message.school ? 'School' : 'Important'}: ${message.subject} — ${messageSource(message)}`,
         );
       });
     }
   }
   if (data.email.status.lastError) {
-    lines.push(`Gmail segnala un'anomalia: ${data.email.status.lastError}`);
+    lines.push(`Gmail reports an issue: ${data.email.status.lastError}`);
   }
   return lines;
 }
 
 export function summaryText(data: SummaryData, now = new Date()): string {
   const lines: string[] = [];
-  lines.push('☀️ Buongiorno, signore.');
-  lines.push(`Oggi è ${data.date}. Ecco il quadro della giornata.`);
+  lines.push('☀️ Good morning, sir.');
+  lines.push(`Today is ${data.date}. Here is the shape of your day.`);
   lines.push('');
-  lines.push('📅 PROSSIMI IMPEGNI');
+  lines.push('📅 UPCOMING COMMITMENTS');
   lines.push(...calendarTextLines(data, now));
   lines.push('');
-  lines.push('🎯 PRIORITÀ');
+  lines.push('🎯 PRIORITIES');
   if (data.priorities.length === 0) {
-    lines.push('Nessuna attività aperta. Una giornata insolitamente tranquilla.');
+    lines.push('No open tasks. An unusually quiet day.');
   } else {
     data.priorities.forEach((task, index) => {
       lines.push(`${index + 1}. ${taskLine(task)}`);
     });
   }
   lines.push('');
-  lines.push('✅ ATTIVITÀ');
-  lines.push(`Scadute: ${data.overdue.length}`);
-  lines.push(`In scadenza oggi: ${data.today.length}`);
+  lines.push('✅ TASKS');
+  lines.push(`Overdue: ${data.overdue.length}`);
+  lines.push(`Due today: ${data.today.length}`);
   if (data.overdue.length > 0) {
-    lines.push('⚠️ Da recuperare:');
+    lines.push('⚠️ To catch up on:');
     data.overdue.slice(0, 5).forEach(task => lines.push(`- ${taskLine(task)}`));
   }
   if (data.today.length > 0) {
-    lines.push('Oggi:');
+    lines.push('Today:');
     data.today.slice(0, 5).forEach(task => lines.push(`- ${taskLine(task)}`));
   }
   lines.push('');
-  lines.push('✉️ POSTA');
+  lines.push('✉️ MAIL');
   lines.push(...emailTextLines(data));
   lines.push('');
-  lines.push('🌦️ METEO');
+  lines.push('🌦️ WEATHER');
   if (data.weather) {
     lines.push(`${data.weather.label}, ${Math.round(data.weather.temperature)} °C.`);
     lines.push(
-      `Minima ${Math.round(data.weather.min)} °C, massima ${Math.round(data.weather.max)} °C. ` +
-      `Precipitazioni ${data.weather.precipitation}%.`,
+      `Low ${Math.round(data.weather.min)} °C, high ${Math.round(data.weather.max)} °C. ` +
+      `Precipitation ${data.weather.precipitation}%.`,
     );
   } else if (!data.locationFresh) {
-    lines.push('La posizione non è aggiornata, signore. Apra la dashboard per concedermi il dato.');
+    lines.push('Your location is out of date, sir. Open the dashboard so I can refresh it.');
   } else {
-    lines.push('Meteo non disponibile, signore.');
+    lines.push('Weather unavailable, sir.');
   }
   lines.push('');
-  lines.push('— Come sempre, signore, resto a disposizione.');
+  lines.push('— As always, sir, I remain at your service.');
   return lines.join('\n');
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 function telegramEmailBlock(data: SummaryData): string {
-  if (!data.email?.configured) return 'Gmail non collegato, signore.';
+  if (!data.email?.configured) return 'Gmail not connected, sir.';
   const counts = data.email.status.counts;
   const lines: string[] = [];
   if (counts.focusUnseen === 0) {
-    lines.push('Nessuna comunicazione da gestire, signore.');
+    lines.push('No messages need your attention, sir.');
   } else {
-    lines.push(`Da gestire: <b>${counts.focusUnseen}</b> · scuola: <b>${counts.schoolUnseen}</b>`);
+    lines.push(`To handle: <b>${counts.focusUnseen}</b> · school: <b>${counts.schoolUnseen}</b>`);
     const relevant = relevantMessages(data);
     if (relevant.length > 0) {
       lines.push(
         relevant.map(message =>
-          `- ${message.school ? 'Scuola' : 'Importante'}: ` +
+          `- ${message.school ? 'School' : 'Important'}: ` +
           `${escapeTelegramHtml(message.subject)} — ${escapeTelegramHtml(messageSource(message))}`,
         ).join('\n'),
       );
     }
   }
   if (data.email.status.lastError) {
-    lines.push(`Gmail segnala: ${escapeTelegramHtml(data.email.status.lastError)}`);
+    lines.push(`Gmail reports: ${escapeTelegramHtml(data.email.status.lastError)}`);
   }
   return lines.join('\n');
 }
 
 function telegramCalendarBlock(data: SummaryData, now: Date): string {
   if (!data.calendar?.configured) {
-    return 'Il calendario non è collegato, signore. Lo attivi dalle impostazioni.';
+    return 'The calendar is not connected, sir. You can enable it in settings.';
   }
   const events = upcomingCalendarEvents(data, now);
   if (events.length === 0) {
     return data.calendar.status.lastError
-      ? `⚠️ Calendario non disponibile: ${escapeTelegramHtml(data.calendar.status.lastError)}`
-      : 'Nessun impegno imminente, signore.';
+      ? `⚠️ Calendar unavailable: ${escapeTelegramHtml(data.calendar.status.lastError)}`
+      : 'No upcoming commitments, sir.';
   }
   const lines = events.map(event => `- ${escapeTelegramHtml(calendarEventLine(event))}`);
   if (data.calendar.status.lastError) {
-    lines.push(`⚠️ Calendario non aggiornato: ${escapeTelegramHtml(data.calendar.status.lastError)}`);
+    lines.push(`⚠️ Calendar not up to date: ${escapeTelegramHtml(data.calendar.status.lastError)}`);
   }
   return lines.join('\n');
 }
@@ -255,119 +245,41 @@ function telegramCalendarBlock(data: SummaryData, now: Date): string {
 export function summaryTelegramHtml(data: SummaryData, now = new Date()): string {
   const parts: string[] = [];
   parts.push(
-    `<b>☀️ Buongiorno, signore.</b>\n<i>${escapeTelegramHtml(data.date)}</i>\n` +
-    'Ecco il quadro della giornata.',
+    `<b>☀️ Good morning, sir.</b>\n<i>${escapeTelegramHtml(data.date)}</i>\n` +
+    'Here is the shape of your day.',
   );
-  parts.push(`<b>📅 Prossimi impegni</b>\n${telegramCalendarBlock(data, now)}`);
+  parts.push(`<b>📅 Upcoming commitments</b>\n${telegramCalendarBlock(data, now)}`);
   const priorities = data.priorities.length === 0
-    ? 'Nessuna attività aperta. Una giornata insolitamente tranquilla.'
+    ? 'No open tasks. An unusually quiet day.'
     : data.priorities.map((task, index) => `${index + 1}. ${escapeTelegramHtml(taskLine(task))}`).join('\n');
-  parts.push(`<b>🎯 Priorità</b>\n${priorities}`);
+  parts.push(`<b>🎯 Priorities</b>\n${priorities}`);
   const tasks = [
-    `Scadute: <b>${data.overdue.length}</b>`,
-    `Oggi: <b>${data.today.length}</b>`,
+    `Overdue: <b>${data.overdue.length}</b>`,
+    `Today: <b>${data.today.length}</b>`,
   ];
   if (data.overdue.length > 0) {
     tasks.push(`⚠️ ${data.overdue.slice(0, 3).map(task => escapeTelegramHtml(task.title)).join('\n- ')}`);
   }
-  parts.push(`<b>✅ Attività</b>\n${tasks.join('\n')}`);
-  parts.push(`<b>✉️ Posta</b>\n${telegramEmailBlock(data)}`);
+  parts.push(`<b>✅ Tasks</b>\n${tasks.join('\n')}`);
+  parts.push(`<b>✉️ Mail</b>\n${telegramEmailBlock(data)}`);
   if (data.weather) {
     parts.push(
-      `<b>🌦️ Meteo</b>\n${escapeTelegramHtml(data.weather.label)}, <b>${Math.round(data.weather.temperature)} °C</b>\n` +
-      `Minima ${Math.round(data.weather.min)} °C, massima ${Math.round(data.weather.max)} °C · ` +
-      `precipitazioni ${data.weather.precipitation}%`,
+      `<b>🌦️ Weather</b>\n${escapeTelegramHtml(data.weather.label)}, <b>${Math.round(data.weather.temperature)} °C</b>\n` +
+      `Low ${Math.round(data.weather.min)} °C, high ${Math.round(data.weather.max)} °C · ` +
+      `precipitation ${data.weather.precipitation}%`,
     );
   } else {
     parts.push(
-      `<b>🌦️ Meteo</b>\n${data.locationFresh ? 'Non disponibile, signore.' : 'Posizione non aggiornata, signore.'}`,
+      `<b>🌦️ Weather</b>\n${data.locationFresh ? 'Unavailable, sir.' : 'Location out of date, sir.'}`,
     );
   }
-  parts.push('<i>— Come sempre, signore, resto a disposizione.</i>');
+  parts.push('<i>— As always, sir, I remain at your service.</i>');
   return parts.join('\n\n');
-}
-
-function emailHtmlBlock(data: SummaryData): string {
-  if (!data.email?.configured) return '<p>Gmail non collegato, signore.</p>';
-  const counts = data.email.status.counts;
-  if (counts.focusUnseen === 0) {
-    return '<p>Nessuna comunicazione da gestire, signore.</p>';
-  }
-  const relevant = relevantMessages(data);
-  const items = relevant.length === 0
-    ? ''
-    : `<ul style="margin:8px 0 0;padding-left:20px;">${relevant.map(message =>
-      `<li>${message.school ? 'Scuola' : 'Importante'}: ` +
-      `${escapeHtml(message.subject)} — ${escapeHtml(messageSource(message))}</li>`,
-    ).join('')}</ul>`;
-  const error = data.email.status.lastError
-    ? `<p style="color:#b42318;">Gmail segnala: ${escapeHtml(data.email.status.lastError)}</p>`
-    : '';
-  return `<p style="margin:0;">Da gestire: <strong>${counts.focusUnseen}</strong> · ` +
-    `scuola: <strong>${counts.schoolUnseen}</strong></p>${items}${error}`;
-}
-
-function emailCalendarBlock(data: SummaryData, now: Date): string {
-  if (!data.calendar?.configured) {
-    return '<p style="margin:0;">Il calendario non è collegato, signore. Lo attivi dalle impostazioni.</p>';
-  }
-  const events = upcomingCalendarEvents(data, now);
-  if (events.length === 0) {
-    return data.calendar.status.lastError
-      ? `<p style="margin:0;color:#b42318;">⚠️ Calendario non disponibile: ${escapeHtml(data.calendar.status.lastError)}</p>`
-      : '<p style="margin:0;">Nessun impegno imminente, signore.</p>';
-  }
-  const items = events.map(event =>
-    `<li>${escapeHtml(calendarEventLine(event))}</li>`,
-  ).join('');
-  const error = data.calendar.status.lastError
-    ? `<p style="margin:8px 0 0;color:#b42318;">⚠️ Calendario non aggiornato: ${escapeHtml(data.calendar.status.lastError)}</p>`
-    : '';
-  return `<ul style="margin:0;padding-left:20px;">${items}</ul>${error}`;
-}
-
-export function summaryEmailHtml(data: SummaryData, now = new Date()): string {
-  const taskItems = (tasks: Task[]) => tasks.length === 0
-    ? '<li>Nessuna</li>'
-    : tasks.slice(0, 8).map(task => `<li>${escapeHtml(taskLine(task))}</li>`).join('');
-  const priorityItems = data.priorities.length === 0
-    ? '<li>Nessuna attività aperta</li>'
-    : data.priorities.map(task => `<li>${escapeHtml(taskLine(task))}</li>`).join('');
-  const emailBlock = emailHtmlBlock(data);
-  const calendarBlock = emailCalendarBlock(data, now);
-  const weatherBlock = data.weather
-    ? `<p><strong>${escapeHtml(data.weather.label)}</strong>, ${Math.round(data.weather.temperature)} °C<br>` +
-      `Minima ${Math.round(data.weather.min)} °C, massima ${Math.round(data.weather.max)} °C · ` +
-      `precipitazioni ${data.weather.precipitation}%</p>`
-    : `<p>${data.locationFresh ? 'Meteo non disponibile, signore.' : 'Posizione non aggiornata, signore.'}</p>`;
-  return `<!doctype html>
-<html lang="it">
-  <body style="margin:0;padding:24px;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1d1d1f;">
-    <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:20px;padding:28px;">
-      <p style="margin:0 0 4px;font-size:13px;color:#6e6e73;">Life</p>
-      <h1 style="margin:0 0 12px;font-size:26px;font-weight:600;">☀️ Buongiorno, signore</h1>
-      <p style="margin:0 0 24px;color:#6e6e73;">Oggi è ${escapeHtml(data.date)}. Ecco il quadro della giornata.</p>
-      <h2 style="font-size:15px;margin:24px 0 8px;">📅 Prossimi impegni</h2>
-      ${calendarBlock}
-      <h2 style="font-size:15px;margin:24px 0 8px;">🎯 Priorità</h2>
-      <ol style="margin:0;padding-left:20px;">${priorityItems}</ol>
-      <h2 style="font-size:15px;margin:24px 0 8px;">✅ Attività</h2>
-      <p style="margin:0;">Scadute: <strong>${data.overdue.length}</strong> · oggi: <strong>${data.today.length}</strong></p>
-      <ul style="margin:8px 0 0;padding-left:20px;">${taskItems([...data.overdue, ...data.today])}</ul>
-      <h2 style="font-size:15px;margin:24px 0 8px;">✉️ Posta</h2>
-      ${emailBlock}
-      <h2 style="font-size:15px;margin:24px 0 8px;">🌦️ Meteo</h2>
-      ${weatherBlock}
-      <p style="margin:24px 0 0;color:#6e6e73;">— Come sempre, signore, resto a disposizione.</p>
-      <p style="margin:28px 0 0;font-size:12px;color:#86868b;">Life · il suo assistente personale · Europe/Rome</p>
-    </div>
-  </body>
-</html>`;
 }
 
 export function nextSummaryAt(now = new Date(), hour = 7, minute = 0): Date {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Rome',
+    timeZone: getTimezone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -400,8 +312,7 @@ export function summaryStatus(
     lastResult: getSummaryResult(db),
     nextAt: nextSummaryAt(now, hour, minute).toISOString(),
     telegramConfigured: Boolean(getTelegramConfig(db)),
-    emailConfigured: Boolean(getGmailConfig(db)),
-    timezone: 'Europe/Rome',
+    timezone: getTimezone(),
     scheduledTime: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
   };
 }
@@ -414,40 +325,24 @@ export async function sendMorningSummary(
   const data = await buildSummary(db, now);
   const content = summaryText(data, now);
   const telegramConfig = getTelegramConfig(db);
-  const gmailConfig = getGmailConfig(db);
-  if (!telegramConfig && !gmailConfig) {
-    throw new Error('Nessun canale configurato: collega Telegram o Gmail nelle impostazioni.');
+  if (!telegramConfig) {
+    throw new Error('No channel configured: connect Telegram in settings.');
   }
   setSummaryLastAttempt(db, now.toISOString());
 
-  const telegramResult = telegramConfig
-    ? await sendTelegramMessage(telegramConfig, summaryTelegramHtml(data, now))
-    : { ok: false, error: 'Telegram non configurato' };
-  const emailResult = gmailConfig
-    ? await sendArchiveEmail(
-      gmailConfig,
-      `☀️ Life · rapporto del ${data.date}`,
-      content,
-      summaryEmailHtml(data, now),
-    )
-    : { ok: false, error: 'Gmail non configurato' };
+  const telegramResult = await sendTelegramMessage(telegramConfig, summaryTelegramHtml(data, now));
 
   const delivery: SummaryDelivery = {
     telegram: {
-      configured: Boolean(telegramConfig),
+      configured: true,
       ok: telegramResult.ok,
       error: telegramResult.error,
-    },
-    email: {
-      configured: Boolean(gmailConfig),
-      ok: emailResult.ok,
-      error: emailResult.error,
     },
     sentAt: new Date().toISOString(),
     content,
   };
 
-  const errors = [delivery.telegram, delivery.email]
+  const errors = [delivery.telegram]
     .filter(channel => channel.configured && !channel.ok)
     .map(channel => channel.error)
     .filter(Boolean);
@@ -457,7 +352,6 @@ export async function sendMorningSummary(
   setSummaryResult(db, JSON.stringify({
     sentAt: delivery.sentAt,
     telegram: delivery.telegram,
-    email: delivery.email,
     error: errors.join(' · ') || null,
   }));
 
@@ -465,8 +359,8 @@ export async function sendMorningSummary(
     setLastSummaryDate(db, dateKey(now));
   }
 
-  if (!delivery.telegram.ok && !delivery.email.ok) {
-    throw new Error(errors.join(' · ') || 'Invio del riepilogo fallito');
+  if (!delivery.telegram.ok) {
+    throw new Error(errors.join(' · ') || 'Summary delivery failed');
   }
 
   return delivery;
@@ -479,7 +373,7 @@ export function shouldSendScheduledSummary(
   minute = 0,
 ): boolean {
   if (!isSummaryEnabled(db)) return false;
-  if (!getTelegramConfig(db) && !getGmailConfig(db)) return false;
+  if (!getTelegramConfig(db)) return false;
   const today = dateKey(now);
   if (getLastSummaryDate(db) === today) return false;
   if (minutesSinceMidnight(now) < hour * 60 + minute) return false;
@@ -495,5 +389,5 @@ export function shouldSendScheduledSummary(
 }
 
 export function formatSummaryTime(date: Date): string {
-  return formatRomeTime(date);
+  return formatLocalTime(date);
 }

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ "${EUID}" -ne 0 ]]; then
-  echo "Esegui come root: sudo bash bootstrap.sh" >&2
+  echo "Run as root: sudo bash bootstrap.sh" >&2
   exit 1
 fi
 
@@ -13,10 +13,11 @@ ENV_DIR="/etc/life"
 ARCHIVE="${LIFE_ARCHIVE:-/tmp/life.tar.gz}"
 TAILSCALE_AUTHKEY="${TAILSCALE_AUTHKEY:-}"
 TAILSCALE_HOSTNAME="${TAILSCALE_HOSTNAME:-life}"
+LIFE_TIMEZONE="${LIFE_TIMEZONE:-Europe/Rome}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [[ ! -f "$ARCHIVE" ]]; then
-  echo "Archivio Life non trovato: $ARCHIVE" >&2
+  echo "Life archive not found: $ARCHIVE" >&2
   exit 1
 fi
 
@@ -28,7 +29,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt-get install -y nodejs
 
 curl -fsSL https://tailscale.com/install.sh | sh
-timedatectl set-timezone Europe/Rome
+timedatectl set-timezone "$LIFE_TIMEZONE"
 
 if ! id -u life >/dev/null 2>&1; then
   useradd --system --create-home --home-dir "$APP_DIR" --shell /bin/bash life
@@ -52,6 +53,7 @@ LIFE_PORT=3200
 LIFE_DB_PATH=$DATA_DIR/life.db
 LIFE_TRUST_PROXY=1
 LIFE_SECURE_COOKIES=1
+LIFE_TIMEZONE=$LIFE_TIMEZONE
 LIFE_SCHEDULER=1
 EOF
 chown root:life "$ENV_DIR/life.env"
@@ -70,10 +72,10 @@ if [[ -n "$TAILSCALE_AUTHKEY" ]]; then
   tailscale up --authkey "$TAILSCALE_AUTHKEY" --ssh --hostname "$TAILSCALE_HOSTNAME"
   tailscale serve --bg 3200
 else
-  echo "Tailscale non ancora autenticato."
-  echo "Esegui: sudo tailscale up --ssh --hostname $TAILSCALE_HOSTNAME"
-  echo "Poi:    sudo tailscale serve --bg 3200"
+  echo "Tailscale is not authenticated yet."
+  echo "Run: sudo tailscale up --ssh --hostname $TAILSCALE_HOSTNAME"
+  echo "Then: sudo tailscale serve --bg 3200"
 fi
 
-echo "Bootstrap completato."
-echo "Copia database e chiave in $DATA_DIR, poi avvia: sudo systemctl start life"
+echo "Bootstrap complete."
+echo "Copy the database and key to $DATA_DIR, then start: sudo systemctl start life"

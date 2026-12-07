@@ -1,5 +1,5 @@
 [Unit]
-Description=Backup Life database
+Description=Back up the Life database
 
 [Service]
 Type=oneshot

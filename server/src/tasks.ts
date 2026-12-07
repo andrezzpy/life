@@ -1,6 +1,6 @@
 import type { Db } from './db.js';
 import { getReminderLeadMinutes } from './settings.js';
-import { isOverdue, isSameRomeDay, parseRomeDateTime } from './time.js';
+import { isOverdue, isSameLocalDay, parseLocalDateTime } from './time.js';
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 export type TaskStatus = 'open' | 'done';
@@ -55,7 +55,7 @@ function toTask(row: TaskRow): Task {
     updatedAt: row.updated_at,
     completedAt: row.completed_at,
     overdue: row.status === 'open' && Boolean(row.due_at) && isOverdue(row.due_at!),
-    dueToday: row.status === 'open' && Boolean(row.due_at) && isSameRomeDay(row.due_at!),
+    dueToday: row.status === 'open' && Boolean(row.due_at) && isSameLocalDay(row.due_at!),
   };
 }
 
@@ -64,7 +64,7 @@ export function normalizeDueAt(value: string | null | undefined): string | null 
   const trimmed = value.trim();
   if (!trimmed) return null;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(trimmed) && !/[zZ]|[+-]\d{2}:\d{2}$/.test(trimmed)) {
-    const parsed = parseRomeDateTime(trimmed);
+    const parsed = parseLocalDateTime(trimmed);
     return parsed ? parsed.toISOString() : null;
   }
   const date = new Date(trimmed);

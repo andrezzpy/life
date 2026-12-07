@@ -17,4 +17,4 @@ chown life:life "$DB" "$KEY"
 chmod 0600 "$DB" "$KEY"
 find "$BACKUP_DIR" -type f -mtime +14 -delete
 
-echo "Backup Life creato: $DB"
+echo "Life backup created: $DB"

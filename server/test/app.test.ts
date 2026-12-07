@@ -16,6 +16,7 @@ const config: LifeConfig = {
   secureCookies: false,
   allowedOrigins: ['http://localhost:5174'],
   trustProxy: false,
+  timezone: 'Europe/Rome',
   summaryHour: 7,
   summaryMinute: 0,
   schedulerEnabled: false,
@@ -85,10 +86,11 @@ describe('life app', () => {
     });
     expect(second.status).toBe(409);
 
-    const dashboard = await json<{ calendar: { configured: boolean } }>(
+    const dashboard = await json<{ calendar: { configured: boolean }; timezone: string }>(
       await request('/api/dashboard'),
     );
     expect(dashboard.calendar.configured).toBe(false);
+    expect(dashboard.timezone).toBe('Europe/Rome');
 
     const calendar = await json<{ configured: boolean }>(await request('/api/calendar'));
     expect(calendar.configured).toBe(false);
@@ -100,7 +102,7 @@ describe('life app', () => {
     const created = await request('/api/tasks', {
       method: 'POST',
       body: JSON.stringify({
-        title: 'Preparare il riepilogo',
+        title: 'Prepare the briefing',
         dueAt: '2026-12-03T09:30',
         priority: 'high',
         project: 'Life',
@@ -113,11 +115,11 @@ describe('life app', () => {
 
     const edited = await request(`/api/tasks/${task.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ title: 'Riepilogo aggiornato' }),
+      body: JSON.stringify({ title: 'Updated briefing' }),
     });
     expect(edited.status).toBe(200);
     const editedTask = await json<{ task: { title: string; dueAt: string } }>(edited);
-    expect(editedTask.task.title).toBe('Riepilogo aggiornato');
+    expect(editedTask.task.title).toBe('Updated briefing');
     expect(editedTask.task.dueAt).toBe(task.dueAt);
 
     const toggled = await request(`/api/tasks/${task.id}/toggle`, { method: 'POST' });
@@ -136,7 +138,6 @@ describe('life app', () => {
       body: JSON.stringify({
         email: 'me@gmail.com',
         appPassword: 'abcd efgh ijkl mnop',
-        archiveTo: 'archive@example.com',
       }),
     });
     expect(gmail.status).toBe(200);
@@ -151,15 +152,20 @@ describe('life app', () => {
     const settings = await json<{
       gmail: { configured: boolean; email: string };
       calendar: { configured: boolean };
+      timezone: string;
+      summaryTime: string;
     }>(await request('/api/settings'));
     expect(settings.gmail).toMatchObject({ configured: true, email: 'me@gmail.com' });
+    expect(settings.gmail).not.toHaveProperty('archiveTo');
+    expect(settings.timezone).toBe('Europe/Rome');
+    expect(settings.summaryTime).toBe('07:00');
     expect(settings.calendar.configured).toBe(true);
     expect(JSON.stringify(settings)).not.toContain('abcd');
     expect(JSON.stringify(settings)).not.toContain(calendarUrl);
 
     const note = await request('/api/notes', {
       method: 'POST',
-      body: JSON.stringify({ body: 'Una nota' }),
+      body: JSON.stringify({ body: 'A note' }),
     });
     expect(note.status).toBe(201);
 

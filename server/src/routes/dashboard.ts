@@ -7,7 +7,7 @@ import { getCalendarSnapshot } from '../services/calendar.js';
 import { getLocation } from '../settings.js';
 import { fetchWeather, isLocationFresh, type WeatherSnapshot } from '../services/weather.js';
 import { nextSummaryAt, summaryStatus } from '../summary.js';
-import { formatRomeDate, formatRomeTime } from '../time.js';
+import { formatLocalDate, formatLocalTime } from '../time.js';
 import { asyncHandler } from '../http.js';
 
 export function createDashboardRouter(db: Db, config: LifeConfig): Router {
@@ -31,8 +31,9 @@ export function createDashboardRouter(db: Db, config: LifeConfig): Router {
 
     res.json({
       now: now.toISOString(),
-      date: formatRomeDate(now),
-      time: formatRomeTime(now),
+      timezone: config.timezone,
+      date: formatLocalDate(now),
+      time: formatLocalTime(now),
       tasks: listTasks(db),
       notes,
       links,

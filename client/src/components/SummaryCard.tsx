@@ -14,8 +14,6 @@ interface SummaryCardProps {
 interface LastResult {
   sentAt?: string;
   telegram?: { configured?: boolean; ok?: boolean; error?: string };
-  email?: { configured?: boolean; ok?: boolean; error?: string };
-  error?: string | null;
 }
 
 function parseLastResult(raw: string | null): LastResult | null {
@@ -38,14 +36,11 @@ export function SummaryCard({ status, onRefresh }: SummaryCardProps) {
     setBusy(true);
     try {
       const delivery = await api.summary.send();
-      const failed = [
-        delivery.telegram.configured && !delivery.telegram.ok ? 'Telegram' : null,
-        delivery.email.configured && !delivery.email.ok ? 'Email' : null,
-      ].filter(Boolean);
-      notify(failed.length ? `Inviato con errori: ${failed.join(', ')}` : 'Riepilogo inviato', failed.length ? 'error' : 'success');
+      const failed = !delivery.telegram.ok;
+      notify(failed ? 'Briefing not sent to Telegram' : 'Briefing sent', failed ? 'error' : 'success');
       await onRefresh();
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Invio non riuscito', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Delivery failed', 'error');
     } finally {
       setBusy(false);
     }
@@ -57,7 +52,7 @@ export function SummaryCard({ status, onRefresh }: SummaryCardProps) {
       const response = await api.summary.get();
       setPreview(response.preview);
     } catch (caught) {
-      notify(caught instanceof ApiError ? caught.message : 'Anteprima non disponibile', 'error');
+      notify(caught instanceof ApiError ? caught.message : 'Preview unavailable', 'error');
     } finally {
       setPreviewBusy(false);
     }
@@ -69,7 +64,7 @@ export function SummaryCard({ status, onRefresh }: SummaryCardProps) {
       <div className="card-header">
         <h2 id="summary-title" className="card-title">
           <Sunrise size={17} aria-hidden="true" />
-          Riepilogo
+          Briefing
         </h2>
         <div className="flex items-center gap-1">
           <button
@@ -77,8 +72,8 @@ export function SummaryCard({ status, onRefresh }: SummaryCardProps) {
             className="icon-btn h-8 w-8"
             onClick={openPreview}
             disabled={previewBusy}
-            aria-label="Anteprima riepilogo"
-            title="Anteprima"
+            aria-label="Preview briefing"
+            title="Preview"
           >
             {previewBusy ? <Loader2 size={15} className="spin" /> : <Eye size={15} />}
           </button>
@@ -86,9 +81,9 @@ export function SummaryCard({ status, onRefresh }: SummaryCardProps) {
             type="button"
             className="icon-btn h-8 w-8"
             onClick={sendNow}
-            disabled={busy || (!status.telegramConfigured && !status.emailConfigured)}
-            aria-label="Invia riepilogo ora"
-            title="Invia ora"
+            disabled={busy || !status.telegramConfigured}
+            aria-label="Send briefing now"
+            title="Send now"
           >
             {busy ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
           </button>
@@ -97,41 +92,38 @@ export function SummaryCard({ status, onRefresh }: SummaryCardProps) {
 
       <p className="m-0 text-[13px] leading-relaxed text-[var(--text-soft)]">
         {status.enabled
-          ? <>Prossimo invio <strong>{formatWeekday(nextDate)}</strong> alle <strong>{formatTime(nextDate)}</strong>.</>
-          : 'Riepilogo automatico disattivato.'}
+          ? <>Next delivery <strong>{formatWeekday(nextDate)}</strong> at <strong>{formatTime(nextDate)}</strong>.</>
+          : 'Automatic briefing off.'}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         <span className={`pill ${status.telegramConfigured ? 'pill-success' : 'pill-neutral'}`}>
-          Telegram {status.telegramConfigured ? 'pronto' : 'da collegare'}
-        </span>
-        <span className={`pill ${status.emailConfigured ? 'pill-success' : 'pill-neutral'}`}>
-          Email {status.emailConfigured ? 'pronta' : 'da collegare'}
+          Telegram {status.telegramConfigured ? 'ready' : 'not connected'}
         </span>
       </div>
 
       {last ? (
         <div className="mt-3 rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-2.5">
-          <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Ultimo invio</p>
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">Last delivery</p>
           <p className="m-0 mt-0.5 text-[12.5px]">
             {last.sentAt ? `${formatShortDate(last.sentAt)} · ${formatTime(last.sentAt)}` : '—'}
           </p>
-          {last.error ? <p className="m-0 mt-1 text-[11.5px] text-[var(--danger)]">{last.error}</p> : null}
+          {last.telegram?.error ? <p className="m-0 mt-1 text-[11.5px] text-[var(--danger)]">{last.telegram.error}</p> : null}
         </div>
       ) : (
         <p className="mt-3 text-[11.5px] text-[var(--muted)]">
-          {status.lastSentDate ? `Ultimo invio registrato: ${status.lastSentDate}` : 'Nessun riepilogo inviato finora.'}
+          {status.lastSentDate ? `Last recorded delivery: ${status.lastSentDate}` : 'No briefing sent yet.'}
         </p>
       )}
 
-      {!status.telegramConfigured && !status.emailConfigured ? (
+      {!status.telegramConfigured ? (
         <p className="mt-3 text-[11.5px] text-[var(--muted)]">
-          Collega Telegram o Gmail nelle impostazioni per ricevere il riepilogo.
+          Connect Telegram in settings to receive the briefing.
         </p>
       ) : null}
 
       {preview !== null ? (
-        <Modal title="Anteprima riepilogo" description="Il testo che verrà inviato su Telegram e via email." onClose={() => setPreview(null)} wide>
+        <Modal title="Briefing preview" description="The text that will be sent to Telegram." onClose={() => setPreview(null)} wide>
           <pre className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl bg-[var(--bg)] p-4 font-sans text-[12.5px] leading-relaxed">
             {preview}
           </pre>

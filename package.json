@@ -15,7 +15,7 @@
     "typecheck": "npm run typecheck -w @life/server && npm run typecheck -w @life/client"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^10.1.0"
   },
   "engines": {
     "node": ">=22.0.0 <25.0.0",
